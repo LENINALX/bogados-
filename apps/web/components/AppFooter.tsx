@@ -24,7 +24,7 @@ const columns = [
 
 const collaborators = [
   { name: "Guzmán Chávez Gabriela Patricia", email: "gpgch1993@gmail.com" },
-  { name: "Mejía Chamorro Marcelo Israel" },
+  { name: "Mejía Chamorro Marcelo Israel", email: "fired1297@gmail.com" },
   { name: "Plua Acosta Abigail Guadalupe", email: "AbigailPlua08@gmail.com" },
   { name: "Suarez Carrera Lenin Alexander", email: "Leninalexander2002@gmail.com" },
   { name: "Vélez Briones Jipson Jordan", email: "jipsonbriones2010@gmail.com" },
