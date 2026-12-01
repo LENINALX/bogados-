@@ -141,6 +141,12 @@ export const CLIENT_VISIBLE_EVENTS = new Set([
   'CASE_REJECTED',
   'NOTE_ADDED',
   'MESSAGE_SENT',
+  // El cliente también ve el avance del expediente: tareas completadas y citas
+  'TASK_COMPLETED',
+  'APPOINTMENT_CREATED',
+  'APPOINTMENT_CONFIRMED',
+  'APPOINTMENT_CANCELLED',
+  'APPOINTMENT_COMPLETED',
 ]);
 
 export function isVisibleToClient(event: { type: string; meta: Prisma.JsonValue | null }): boolean {

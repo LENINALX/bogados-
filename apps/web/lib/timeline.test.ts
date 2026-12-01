@@ -29,7 +29,6 @@ const events = [
   ev("ASSIGNED", "Abogado asignado: Luis"),
   ev("TASK_SOMETHING_NEW", "Evento no previsto"),
 ];
-
 const types = (items: { type: string }[]) => items.map((i) => i.type);
 
 describe("toTimelineEvents", () => {
@@ -67,6 +66,23 @@ describe("toTimelineEvents", () => {
     const [first] = toTimelineEvents(events, "staff");
     expect(first.createdAt).toBe("2026-09-01T10:00:00.000Z");
     expect(first.actor).toBe("Luis");
+  });
+});
+
+describe("avance del expediente en el cliente", () => {
+  it("el cliente ve las tareas completadas y las citas del caso", () => {
+    const newer = [
+      ev("TASK_COMPLETED", "Tarea completada: Redactar demanda"),
+      ev("APPOINTMENT_CONFIRMED", "Cita confirmada: Ana con Luis, 12 nov 2026"),
+      ev("APPOINTMENT_CREATED", "Cita solicitada: Ana con Luis, 12 nov 2026"),
+    ];
+    const client = toTimelineEvents(newer, "client");
+    expect(client.map((i) => i.type)).toEqual(["TASK_COMPLETED", "APPOINTMENT_CONFIRMED", "APPOINTMENT_CREATED"]);
+  });
+
+  it("el staff también ve las tareas completadas y las citas", () => {
+    const staff = toTimelineEvents([ev("TASK_COMPLETED", "Tarea completada: Redactar demanda")], "staff");
+    expect(staff).toHaveLength(1);
   });
 });
 

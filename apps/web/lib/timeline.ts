@@ -42,6 +42,12 @@ const CLIENT_VISIBLE = new Set([
   "CASE_ACCEPTED",
   "CASE_POSTPONED",
   "CASE_REJECTED",
+  // Avance del expediente: tareas completadas y citas
+  "TASK_COMPLETED",
+  "APPOINTMENT_CREATED",
+  "APPOINTMENT_CONFIRMED",
+  "APPOINTMENT_CANCELLED",
+  "APPOINTMENT_COMPLETED",
 ]);
 
 function meta(e: ActivityEvent) {

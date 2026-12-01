@@ -12,6 +12,8 @@ const events = [
   ev('e5', 'NOTE_ADDED', { noteId: 'n2', isInternal: false }),
   ev('e6', 'STATUS_CHANGED', { from: 'intake', to: 'abierto' }),
   ev('e7', 'TIPO_NUEVO_INTERNO'),
+  ev('e8', 'TASK_COMPLETED', { taskId: 't1', done: true }),
+  ev('e9', 'APPOINTMENT_CONFIRMED', { appointmentId: 'a1', caseId: 'c1' }),
 ];
 
 const user = (role: Role): JwtPayloadUser => ({ id: 'u1', role, tenantId: 't1', email: 'u@x.ec', name: 'U' });
@@ -28,7 +30,7 @@ describe('ActivityService.timeline', () => {
   it('el cliente no ve documentos internos (ni su nombre), notas internas ni tipos fuera de la lista', async () => {
     const { service } = setup();
     const ids = (await service.timeline('c1', user(Role.CLIENTE))).map((e) => e.id);
-    expect(ids).toEqual(['e1', 'e2', 'e5', 'e6']);
+    expect(ids).toEqual(['e1', 'e2', 'e5', 'e6', 'e8', 'e9']);
   });
 
   it('el despacho lo ve todo', async () => {
@@ -50,6 +52,14 @@ describe('isVisibleToClient', () => {
 
   it('un documento sin meta no se muestra', () => {
     expect(isVisibleToClient({ type: 'DOC_UPLOADED', meta: null })).toBe(false);
+  });
+
+  it('las tareas completadas y las citas sí se muestran al cliente', () => {
+    expect(isVisibleToClient({ type: 'TASK_COMPLETED', meta: null })).toBe(true);
+    expect(isVisibleToClient({ type: 'APPOINTMENT_CREATED', meta: null })).toBe(true);
+    expect(isVisibleToClient({ type: 'APPOINTMENT_CONFIRMED', meta: null })).toBe(true);
+    expect(isVisibleToClient({ type: 'APPOINTMENT_CANCELLED', meta: null })).toBe(true);
+    expect(isVisibleToClient({ type: 'APPOINTMENT_COMPLETED', meta: null })).toBe(true);
   });
 });
 

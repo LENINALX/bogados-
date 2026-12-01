@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 import {
   Ban,
   BadgeCheck,
+  CalendarCheck,
+  CalendarClock,
+  CheckCircle2,
   Circle,
   Clock,
   FileText,
@@ -44,6 +47,11 @@ const EVENT_STYLE: Record<string, Marker> = {
   CASE_ACCEPTED: { icon: BadgeCheck, tone: TONE.emerald, label: "Solicitud aceptada" },
   CASE_POSTPONED: { icon: Clock, tone: TONE.amber, label: "Solicitud aplazada" },
   CASE_REJECTED: { icon: Ban, tone: TONE.red, label: "Solicitud rechazada" },
+  TASK_COMPLETED: { icon: CheckCircle2, tone: TONE.emerald, label: "Tarea completada" },
+  APPOINTMENT_CREATED: { icon: CalendarClock, tone: TONE.sky, label: "Cita agendada" },
+  APPOINTMENT_CONFIRMED: { icon: CalendarCheck, tone: TONE.emerald, label: "Cita confirmada" },
+  APPOINTMENT_CANCELLED: { icon: Ban, tone: TONE.red, label: "Cita cancelada" },
+  APPOINTMENT_COMPLETED: { icon: CheckCircle2, tone: TONE.brand, label: "Cita completada" },
 };
 const DEFAULT_EVENT: Marker = { icon: Circle, tone: TONE.slate, label: "Evento" };
 const NOTE_INTERNAL: Marker = { icon: Lock, tone: TONE.amber, label: "Nota interna" };

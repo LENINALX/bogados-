@@ -13,6 +13,7 @@ import {
 } from '../common/dto/pagination.dto';
 import { CreateTaskDto, ListTasksQueryDto, UpdateTaskDto } from './dto/task.dto';
 import { TermsService } from '../terms/terms.service';
+import { recordActivity } from '../activity/activity.service';
 
 const taskInclude = {
   assignee: { select: { id: true, name: true, email: true } },
@@ -143,11 +144,25 @@ export class TasksService {
       }
     }
 
-    return this.prisma.caseTask.update({
+    const updated = await this.prisma.caseTask.update({
       where: { id: task.id },
       data,
       include: taskInclude,
     });
+
+    // La tarea completada entra en la línea de tiempo del caso (y del cliente, según su lista blanca)
+    if (dto.done === true) {
+      await recordActivity(this.prisma, {
+        tenantId: task.tenantId,
+        caseId: task.caseId,
+        actorId: user.id,
+        type: 'TASK_COMPLETED',
+        summary: `Tarea completada: ${task.title}`,
+        meta: { caseId: task.caseId, taskId: task.id, done: true },
+      });
+    }
+
+    return updated;
   }
 
   async remove(id: string, user: JwtPayloadUser) {
