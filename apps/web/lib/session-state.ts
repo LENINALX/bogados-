@@ -7,7 +7,7 @@
  *   de emitirlo (misma regla que el JwtStrategy de la API, en segundos).
  */
 export function sessionError(
-  user: { active: boolean; passwordChangedAt: Date | null; tenantId?: string } | null,
+  user: { active: boolean; passwordChangedAt: Date | null; sessionsRevokedAt?: Date | null; tenantId?: string } | null,
   token: { accessToken?: string; accessTokenIssuedAt?: number; accessTokenExpires?: number; tenantId?: string },
   now = Date.now(),
   /** El `jti` del token está en la lista de sesiones cerradas */
@@ -19,9 +19,11 @@ export function sessionError(
   // La firma de la cookie debe ser la del usuario (defensa ante una cookie falsificada)
   if (user.tenantId !== undefined && token.tenantId !== user.tenantId) return "revoked";
   if (!token.accessToken || now >= (token.accessTokenExpires ?? 0)) return "expired";
-  const changedAt = user.passwordChangedAt;
-  if (changedAt && (token.accessTokenIssuedAt ?? 0) < Math.floor(changedAt.getTime() / 1000)) {
-    return "expired";
+  // Contraseña cambiada o «cerrar sesión en todos los dispositivos» después de emitir el token
+  for (const changedAt of [user.passwordChangedAt, user.sessionsRevokedAt]) {
+    if (changedAt && (token.accessTokenIssuedAt ?? 0) < Math.floor(changedAt.getTime() / 1000)) {
+      return "expired";
+    }
   }
   return null;
 }

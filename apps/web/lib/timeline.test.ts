@@ -38,6 +38,29 @@ describe("toTimelineEvents", () => {
     expect(client.map((i) => i.summary).join(" ")).not.toContain("estrategia.pdf");
   });
 
+  it("movimientos del proceso: el cliente solo ve los explicados, con la explicación y sin datos internos", () => {
+    const list = [
+      ev("MOVEMENT_ADDED", "Providencia notificada el 10 de noviembre de 2026", {
+        sharedWithClient: false,
+        movementId: "m1",
+      }),
+      ev("MOVEMENT_ADDED", "Auto notificado el 12 de noviembre de 2026", {
+        sharedWithClient: true,
+        message: "El juez fijó la audiencia; te avisaremos de la fecha.",
+        emailedClient: true,
+        taskId: "t1",
+      }),
+    ];
+    const client = toTimelineEvents(list, "client");
+    expect(client).toHaveLength(1);
+    expect(client[0]).toMatchObject({
+      summary: "Auto notificado el 12 de noviembre de 2026",
+      detail: "El juez fijó la audiencia; te avisaremos de la fecha.",
+    });
+    expect(client[0]).not.toHaveProperty("emailedClient");
+    expect(toTimelineEvents(list, "staff")).toHaveLength(2);
+  });
+
   it("el staff ve todo salvo notas y mensajes (tienen su propio panel)", () => {
     const staff = toTimelineEvents(events, "staff");
     expect(types(staff)).not.toContain("NOTE_ADDED");

@@ -22,6 +22,7 @@ import { TermsModule } from './terms/terms.module';
 import { ExportsModule } from './exports/exports.module';
 import { RetentionModule } from './retention/retention.module';
 import { SearchModule } from './search/search.module';
+import { MovementsModule } from './movements/movements.module';
 import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
@@ -40,6 +41,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     UsersModule,
     CasesModule,
     NotesModule,
+    MovementsModule,
     DocumentsModule,
     MessagesModule,
     ActivityModule,

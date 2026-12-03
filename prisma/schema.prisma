@@ -71,6 +71,7 @@ model Tenant {
   appointments   Appointment[]
   holidays       Holiday[]
   loginEvents    LoginEvent[]
+  movements      ProcessMovement[]
 }
 
 model User {
@@ -83,6 +84,8 @@ model User {
   active            Boolean   @default(true)
   /// Los JWT emitidos antes de esta fecha dejan de ser válidos
   passwordChangedAt DateTime?
+  /// «Cerrar sesión en todos los dispositivos»: los JWT emitidos antes dejan de valer
+  sessionsRevokedAt DateTime?
   /// Al entrar, además de la contraseña, se pide un código enviado por email
   twoFactorEnabled  Boolean   @default(false)
   /// false solo en quien registra una firma hasta que confirma su email: no puede entrar antes
@@ -107,6 +110,7 @@ model User {
   availability        Availability[]
   appointmentsAsLawyer Appointment[]    @relation("AppointmentLawyer")
   appointmentsAsClient Appointment[]    @relation("AppointmentClient")
+  movementsAuthored    ProcessMovement[] @relation("MovementAuthor")
 
   @@unique([tenantId, email])
   @@index([tenantId, role])
@@ -143,6 +147,7 @@ model Case {
   activityEvents ActivityEvent[]
   tasks          CaseTask[]
   appointments   Appointment[]
+  movements      ProcessMovement[]
 
   @@index([tenantId, status])
   @@index([tenantId, lawyerId])
@@ -245,10 +250,39 @@ model CaseTask {
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   case     Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
   assignee User?  @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  movement ProcessMovement?
 
   @@index([tenantId, caseId])
   @@index([tenantId, dueAt, done])
   @@index([tenantId, assigneeId])
+}
+
+/// Movimiento del proceso judicial (providencia, auto, sentencia…) que el despacho registra
+/// al verlo en el SATJE o en el casillero electrónico. Puede abrir un término (tarea) y,
+/// si el abogado lo decide, se le explica al cliente en lenguaje claro.
+model ProcessMovement {
+  id            String   @id @default(cuid())
+  tenantId      String
+  caseId        String
+  authorId      String
+  /// providencia | auto | sentencia | decreto | razon | otro
+  kind          String
+  /// Fecha en que se notificó (desde ella corre el término)
+  notifiedOn    DateTime @db.Date
+  /// Texto tal como aparece en el SATJE o el casillero: solo lo ve el despacho
+  text          String
+  /// Explicación para el cliente; null = el movimiento no se le comunica
+  clientSummary String?
+  /// Término abierto por este movimiento
+  taskId        String?  @unique
+  createdAt     DateTime @default(now())
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  case   Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  author User      @relation("MovementAuthor", fields: [authorId], references: [id])
+  task   CaseTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, caseId, notifiedOn])
 }
 
 /// Franja semanal en la que un abogado atiende citas, en hora local de la firma

@@ -183,7 +183,7 @@ export const authOptions: NextAuthOptions = {
         ? await Promise.all([
             prisma.user.findUnique({
               where: { id: token.id },
-              select: { active: true, role: true, name: true, passwordChangedAt: true, tenantId: true },
+              select: { active: true, role: true, name: true, passwordChangedAt: true, sessionsRevokedAt: true, tenantId: true },
             }),
             token.accessTokenId
               ? prisma.revokedToken.findUnique({ where: { jti: token.accessTokenId }, select: { jti: true } })

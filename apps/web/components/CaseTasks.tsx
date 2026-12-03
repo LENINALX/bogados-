@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock, ListChecks, Scale, Trash2 } from "lucide-react";
 import { nestFetch } from "@/lib/nest-api";
 import { dueState, formatDue } from "@/lib/tasks";
+import { zonedLocalToIso } from "@/lib/appointments";
 import {
   MAX_TERM_DAYS,
   TermDeadline,
@@ -70,6 +71,8 @@ export function CaseTasks({
 }) {
   const [tasks, setTasks] = useState(() => sortTasks(initial));
   const [title, setTitle] = useState("");
+  // Tras router.refresh (p. ej. un movimiento del proceso que abre un término) llegan tareas nuevas
+  useEffect(() => setTasks(sortTasks(initial)), [initial]);
   const [mode, setMode] = useState<Mode>("term");
   const [dueAt, setDueAt] = useState("");
   const [notifiedOn, setNotifiedOn] = useState(() => todayYmd());
@@ -138,7 +141,12 @@ export function CaseTasks({
       const body =
         mode === "term"
           ? { title: cleanTitle, termDays: days, notifiedOn, assigneeId: assigneeId || undefined }
-          : { title: cleanTitle, dueAt: new Date(dueAt).toISOString(), assigneeId: assigneeId || undefined };
+          : {
+              title: cleanTitle,
+              // En la hora de la firma, no en la del navegador
+              dueAt: zonedLocalToIso(dueAt, timeZone) ?? new Date(dueAt).toISOString(),
+              assigneeId: assigneeId || undefined,
+            };
       const task = await nestFetch<TaskItem & { notifiedOn?: string | null }>(`/cases/${caseId}/tasks`, {
         method: "POST",
         body: JSON.stringify(body),
@@ -389,10 +397,10 @@ export function CaseTasks({
   );
 }
 
-type PreviewState = { data: TermDeadline | null; loading: boolean; error: string | null };
+export type PreviewState = { data: TermDeadline | null; loading: boolean; error: string | null };
 
 /** Pide el vencimiento al servidor (fuente única del cálculo) con una pequeña espera al teclear. */
-function useTermPreview(notifiedOn: string | null, days: number | null): PreviewState {
+export function useTermPreview(notifiedOn: string | null, days: number | null): PreviewState {
   const [state, setState] = useState<PreviewState>({ data: null, loading: false, error: null });
   const seq = useRef(0);
 
@@ -421,7 +429,7 @@ function useTermPreview(notifiedOn: string | null, days: number | null): Preview
 }
 
 /** El cálculo a la vista: vencimiento, días saltados y por qué. El abogado lo confirma al guardar. */
-function TermPreview({ state, canManageHolidays }: { state: PreviewState; canManageHolidays: boolean }) {
+export function TermPreview({ state, canManageHolidays }: { state: PreviewState; canManageHolidays: boolean }) {
   if (state.error) return <p className="text-xs text-red-700">{state.error}</p>;
   if (!state.data) {
     return <p className="text-xs text-slate-500">{state.loading ? "Calculando…" : "Indica la fecha y los días."}</p>;

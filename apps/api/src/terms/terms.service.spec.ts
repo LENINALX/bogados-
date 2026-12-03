@@ -42,6 +42,18 @@ describe('TermsService.deadline', () => {
     expect(where.date.lte.toISOString().slice(0, 10)).toBe('2026-12-31');
   });
 
+  it('avisa de los años sin feriados que el término toca, no de los de la ventana de búsqueda', async () => {
+    // 3-dic-2026 + 5 días hábiles vence en 2026, aunque la ventana llegue a 2027
+    const { service } = setup([{ date: '2026-12-25', name: 'Navidad' }]);
+    const r = await service.deadline('t1', '2026-12-03', 5);
+    expect(r.dueOn).toBe('2026-12-10');
+    expect(r.assumedNationalYears).toEqual([]);
+    // Un término que cruza de año sí avisa del siguiente
+    const cross = await service.deadline('t1', '2026-12-28', 5);
+    expect(cross.dueOn.startsWith('2027')).toBe(true);
+    expect(cross.assumedNationalYears).toEqual([2027]);
+  });
+
   it('un término no válido es un 400', async () => {
     const { service } = setup();
     await expect(service.deadline('t1', '2026-10-08', 0)).rejects.toBeInstanceOf(BadRequestException);

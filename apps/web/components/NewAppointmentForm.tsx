@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { CalendarPlus, Plus, X } from "lucide-react";
 import { nestFetch } from "@/lib/nest-api";
+import { zonedLocalToIso } from "@/lib/appointments";
 import { SlotPicker } from "./SlotPicker";
 import { LIMITS, Schema, clean, rules } from "@/lib/validation";
 import { FormMessage, Spinner, errorMessage } from "./ui";
@@ -25,9 +26,12 @@ export function NewAppointmentForm({
   lawyers,
   clients,
   cases,
+  timeZone,
   onCreated,
 }: {
   currentUserId: string;
+  /** Zona horaria de la firma: «Otro horario» se interpreta en ella, no en la del navegador */
+  timeZone: string;
   /** Solo admin: puede programar en la agenda de otros */
   lawyers: Option[] | null;
   clients: Option[];
@@ -71,7 +75,7 @@ export function NewAppointmentForm({
     const cleanReason = clean(reason);
     setMessage(null);
     if (!v.submit({ client: clientId, slot: startsAt ?? "", manualAt, reason: cleanReason })) return;
-    const when = manual ? new Date(manualAt).toISOString() : startsAt;
+    const when = manual ? zonedLocalToIso(manualAt, timeZone) : startsAt;
     if (!when) return;
     setLoading(true);
     try {

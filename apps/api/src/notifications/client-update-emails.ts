@@ -3,7 +3,19 @@ import { escapeHtml } from '../common/utils/html';
 /** Novedad del caso que el despacho decide contar al cliente. */
 export type ClientUpdate =
   | { kind: 'status'; from: string; to: string; message?: string | null }
-  | { kind: 'note'; body: string };
+  | { kind: 'note'; body: string }
+  /** Movimiento del proceso judicial explicado por el abogado (`notifiedOn`: AAAA-MM-DD) */
+  | { kind: 'movement'; label: string; notifiedOn: string; summary: string };
+
+/** «12 de noviembre de 2026» (la fecha es de calendario: se formatea en UTC para no correrla un día) */
+export function formatLongYmd(ymd: string): string {
+  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-EC', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
 
 /** Nombres de los estados tal como los ve el cliente (la API no importa @bogados/shared). */
 export const CLIENT_STATUS_LABELS: Record<string, string> = {
@@ -37,20 +49,33 @@ export function buildClientUpdateEmail(d: {
   const subject =
     update.kind === 'status'
       ? `Tu caso «${d.caseTitle}» ahora está: ${clientStatusLabel(update.to)}`
-      : `Novedad en tu caso «${d.caseTitle}»`;
+      : update.kind === 'movement'
+        ? `Movimiento en el proceso de tu caso «${d.caseTitle}»`
+        : `Novedad en tu caso «${d.caseTitle}»`;
   const intro =
     update.kind === 'status'
       ? (STATUS_MEANING[update.to] ?? 'El estado de tu caso ha cambiado.')
-      : 'Tu abogado ha publicado una novedad sobre tu caso.';
+      : update.kind === 'movement'
+        ? 'El juzgado registró un movimiento en tu proceso. Tu abogado te explica qué significa.'
+        : 'Tu abogado ha publicado una novedad sobre tu caso.';
   const details = [
     `Caso: ${d.caseTitle}`,
     ...(update.kind === 'status'
       ? [`Estado: ${clientStatusLabel(update.from)} → ${clientStatusLabel(update.to)}`]
       : []),
+    ...(update.kind === 'movement'
+      ? [`Movimiento: ${update.label}`, `Notificado el ${formatLongYmd(update.notifiedOn)}`]
+      : []),
     ...(d.lawyerName ? [`Abogado responsable: ${d.lawyerName}`] : []),
   ];
-  const message = update.kind === 'status' ? update.message?.trim() : update.body.trim();
-  const messageLabel = update.kind === 'status' ? 'Mensaje de tu abogado' : 'Novedad';
+  const message =
+    update.kind === 'status'
+      ? update.message?.trim()
+      : update.kind === 'movement'
+        ? update.summary.trim()
+        : update.body.trim();
+  const messageLabel =
+    update.kind === 'status' ? 'Mensaje de tu abogado' : update.kind === 'movement' ? 'Qué significa' : 'Novedad';
 
   const text = [
     `Hola ${d.recipientName},`,

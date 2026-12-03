@@ -54,3 +54,17 @@ describe("auditoría: sesión cerrada y firma de la cookie", () => {
     expect(sessionError(user, { ...token, tenantId: "otra" })).toBe("revoked");
   });
 });
+
+describe("sessionError: cerrar sesión en todos los dispositivos", () => {
+  const now = Date.now();
+  const token = { accessToken: "x", accessTokenIssuedAt: Math.floor(now / 1000) - 60, accessTokenExpires: now + 60_000, tenantId: "t1" };
+  const user = { active: true, passwordChangedAt: null, tenantId: "t1" };
+
+  it("un token emitido antes del cierre deja de valer", () => {
+    expect(sessionError({ ...user, sessionsRevokedAt: new Date(now) }, token, now)).toBe("expired");
+  });
+
+  it("un token emitido después (volver a entrar) sigue valiendo", () => {
+    expect(sessionError({ ...user, sessionsRevokedAt: new Date(now - 120_000) }, token, now)).toBeNull();
+  });
+});

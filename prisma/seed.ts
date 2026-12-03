@@ -25,6 +25,8 @@ async function main() {
     await prisma.notification.deleteMany({
       where: { user: { tenantId: existing.id } },
     });
+    // Antes que tareas y usuarios: el movimiento apunta a su autor y a su término
+    await prisma.processMovement.deleteMany({ where: { tenantId: existing.id } });
     await prisma.caseTask.deleteMany({ where: { tenantId: existing.id } });
     await prisma.activityEvent.deleteMany({ where: { tenantId: existing.id } });
     await prisma.message.deleteMany({ where: { tenantId: existing.id } });
@@ -236,6 +238,39 @@ async function main() {
         assigneeId: lawyer.id,
       },
     ],
+  });
+
+  // Movimiento del proceso demo: providencia explicada al cliente (se ve en su portal)
+  const notifiedOn = addDaysYmd(localYmd(now, tenant.timezone), -2);
+  const movement = await prisma.processMovement.create({
+    data: {
+      tenantId: tenant.id,
+      caseId: case1.id,
+      authorId: lawyer.id,
+      kind: "providencia",
+      notifiedOn: new Date(`${notifiedOn}T00:00:00.000Z`),
+      text:
+        "PROVIDENCIA. Agréguese al proceso el escrito de contestación a la demanda presentado por la parte demandada. " +
+        "Por haberse anunciado prueba documental, córrase traslado a la parte actora por el término de cinco (5) días.",
+      clientSummary:
+        "La empresa contestó la demanda. Tenemos unos días para revisar sus pruebas y responder; ya estamos en ello.",
+    },
+  });
+  await prisma.activityEvent.create({
+    data: {
+      tenantId: tenant.id,
+      caseId: case1.id,
+      actorId: lawyer.id,
+      type: "MOVEMENT_ADDED",
+      summary: `Providencia notificada el ${new Date(`${notifiedOn}T12:00:00Z`).toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}`,
+      meta: {
+        movementId: movement.id,
+        kind: "providencia",
+        notifiedOn,
+        sharedWithClient: true,
+        message: movement.clientSummary,
+      },
+    },
   });
 
   // Notificaciones demo

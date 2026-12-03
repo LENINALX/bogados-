@@ -15,12 +15,14 @@ import { CaseDocumentGenerator } from "@/components/CaseDocumentGenerator";
 import { CaseStatusForm } from "@/components/CaseStatusForm";
 import { CaseNoteForm } from "@/components/CaseNoteForm";
 import { CaseTasks } from "@/components/CaseTasks";
+import { CaseMovements } from "@/components/CaseMovements";
 import { ProcessNumberField } from "@/components/ProcessNumberField";
 import { CaseTimeline } from "@/components/CaseTimeline";
 import { staffLinks } from "@/lib/nav";
 import { appointmentEventsWhere, emailedNoteIds, toTimelineEvents, toTimelineNotes } from "@/lib/timeline";
 import { documentFields, messageFields } from "@/lib/client-fields";
 import { ScrollToHash } from "@/components/ScrollToHash";
+import { movementLabel } from "@/lib/movements";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> };
 
@@ -62,6 +64,13 @@ export default async function CaseDetailPage(props: Props) {
       activityEvents: {
         include: { actor: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
+      },
+      movements: {
+        include: {
+          author: { select: { id: true, name: true } },
+          task: { select: { id: true, title: true, dueAt: true, done: true, termDays: true } },
+        },
+        orderBy: [{ notifiedOn: "desc" }, { createdAt: "desc" }],
       },
     },
   });
@@ -179,6 +188,25 @@ export default async function CaseDetailPage(props: Props) {
 
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="space-y-6">
+            <CaseMovements
+              caseId={c.id}
+              timeZone={timeZone}
+              staff={staff}
+              defaultAssigneeId={c.lawyerId ?? userId}
+              clientName={c.client?.name ?? null}
+              canManageHolidays={role === "ADMIN"}
+              initial={c.movements.map((m) => ({
+                id: m.id,
+                kind: m.kind,
+                label: movementLabel(m.kind),
+                notifiedOn: m.notifiedOn.toISOString().slice(0, 10),
+                text: m.text,
+                clientSummary: m.clientSummary,
+                createdAt: m.createdAt.toISOString(),
+                author: m.author,
+                task: m.task ? { ...m.task, dueAt: m.task.dueAt.toISOString() } : null,
+              }))}
+            />
             <CaseNoteForm caseId={c.id} clientName={c.client?.name ?? null} />
             <CaseTimeline title="Notas y actividad" items={timeline} timeZone={timeZone} />
           </div>

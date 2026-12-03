@@ -48,6 +48,8 @@ const CLIENT_VISIBLE = new Set([
   "APPOINTMENT_CONFIRMED",
   "APPOINTMENT_CANCELLED",
   "APPOINTMENT_COMPLETED",
+  // Movimiento del proceso: solo los que el abogado explicó (y solo su explicación, en meta.message)
+  "MOVEMENT_ADDED",
 ]);
 
 /**
@@ -104,7 +106,9 @@ export function toTimelineEvents(
     .filter((e) => {
       if (audience === "staff") return true;
       if (!CLIENT_VISIBLE.has(e.type)) return false;
-      return e.type !== "DOC_UPLOADED" || meta(e).sharedWithClient === true;
+      // Documentos y movimientos: solo los que el despacho compartió con el cliente
+      if (e.type === "DOC_UPLOADED" || e.type === "MOVEMENT_ADDED") return meta(e).sharedWithClient === true;
+      return true;
     })
     .map((e) => {
       const m = meta(e);

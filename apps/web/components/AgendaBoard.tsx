@@ -40,6 +40,7 @@ export function StaffAgenda(props: {
           lawyers={props.lawyers}
           clients={props.clients}
           cases={props.cases}
+          timeZone={props.timeZone}
           onCreated={refresh}
         />
         <AvailabilityEditor lawyerId={props.currentUserId} onSaved={() => refresh()} />

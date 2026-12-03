@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, formatDay, formatShortDay, formatTime, groupByDay } from "./appointments";
+import { dayKey, formatDay, formatShortDay, formatTime, groupByDay, zonedLocalToIso } from "./appointments";
 
 const GYE = "America/Guayaquil";
 
@@ -35,5 +35,18 @@ describe("formatShortDay", () => {
     // 23 oct 2026, 02:00 UTC = jueves 22 en Guayaquil
     expect(formatShortDay("2026-10-23T02:00:00Z", "America/Guayaquil")).toBe("jue 22 oct");
     expect(formatShortDay("2026-10-23T15:00:00Z", "America/Guayaquil")).toBe("vie 23 oct");
+  });
+});
+
+describe("zonedLocalToIso", () => {
+  it("lee la hora del formulario en la zona de la firma, no en la del navegador", () => {
+    expect(zonedLocalToIso("2026-12-04T09:30", "America/Guayaquil")).toBe("2026-12-04T14:30:00.000Z");
+    expect(zonedLocalToIso("2026-07-01T09:00", "Europe/Madrid")).toBe("2026-07-01T07:00:00.000Z");
+    expect(zonedLocalToIso("2026-01-15T09:00", "Europe/Madrid")).toBe("2026-01-15T08:00:00.000Z");
+  });
+
+  it("texto no válido → null", () => {
+    expect(zonedLocalToIso("", "America/Guayaquil")).toBeNull();
+    expect(zonedLocalToIso("mañana", "America/Guayaquil")).toBeNull();
   });
 });

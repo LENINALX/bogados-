@@ -8,6 +8,7 @@ import { FormMessage, Spinner, errorMessage } from "@/components/ui";
 import { TwoFactorCard } from "./TwoFactorCard";
 import { PasswordCard } from "./PasswordCard";
 import { LoginActivityCard } from "./LoginActivityCard";
+import { SessionsCard } from "./SessionsCard";
 
 /** Respuesta de GET /auth/security */
 export type SecurityInfo = {
@@ -63,6 +64,7 @@ export function AccountSecurity({ timeZone }: { timeZone: string }) {
           onChange={(twoFactorEnabled) => setData((d) => (d ? { ...d, twoFactorEnabled } : d))}
         />
         <PasswordCard />
+        <SessionsCard />
       </div>
       <div className="min-w-0">
         <LoginActivityCard events={data.recent} lastLoginAt={data.lastLoginAt} timeZone={timeZone} />

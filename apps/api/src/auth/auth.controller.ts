@@ -158,6 +158,15 @@ export class AuthController {
     return this.auth.logout(user);
   }
 
+  @Post('logout-all')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cierra todas las sesiones de la cuenta en todos los dispositivos, también esta' })
+  logoutAll(@CurrentUser() user: JwtPayloadUser) {
+    return this.auth.logoutAll(user);
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

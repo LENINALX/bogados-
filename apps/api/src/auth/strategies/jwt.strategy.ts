@@ -28,6 +28,14 @@ export function issuedBeforePasswordChange(iat: number | undefined, changedAt: D
   return (iat ?? 0) < Math.floor(changedAt.getTime() / 1000);
 }
 
+/** Token emitido antes de cambiar la contraseña o de cerrar todas las sesiones. */
+export function issuedBeforeInvalidation(
+  iat: number | undefined,
+  user: { passwordChangedAt: Date | null; sessionsRevokedAt?: Date | null },
+) {
+  return issuedBeforePasswordChange(iat, user.passwordChangedAt) || issuedBeforePasswordChange(iat, user.sessionsRevokedAt ?? null);
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -49,7 +57,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         ? this.prisma.revokedToken.findUnique({ where: { jti: payload.jti }, select: { jti: true } })
         : null,
     ]);
-    if (!user || revoked || issuedBeforePasswordChange(payload.iat, user.passwordChangedAt)) {
+    if (!user || revoked || issuedBeforeInvalidation(payload.iat, user)) {
       throw new UnauthorizedException('Token inválido');
     }
     return {

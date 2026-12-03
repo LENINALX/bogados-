@@ -55,11 +55,13 @@ export class TermsService {
     } catch (e) {
       throw new BadRequestException((e as Error).message);
     }
+    // La ventana de búsqueda es holgada: avisar solo de los años que el término toca de verdad
+    const dueYear = Number(breakdown.dueOn.slice(0, 4));
     return {
       ...breakdown,
       dueAt: zonedToUtc(breakdown.dueOn, END_OF_DAY_MINUTES, tenant.timezone).toISOString(),
       timeZone: tenant.timezone,
-      assumedNationalYears,
+      assumedNationalYears: assumedNationalYears.filter((y) => y <= dueYear),
     };
   }
 

@@ -22,6 +22,7 @@ Sobre una base de expedientes, documentos y comunicación segura entre abogado y
 | **Documentos** | Subida/descarga, flag *compartido con cliente* vs interno |
 | **Mensajes** | Hilo por caso entre participantes |
 | **Notas / timeline** | Internas (solo firma) o visibles al cliente + auditoría |
+| **Movimientos del proceso** | El despacho pega la providencia del SATJE o del casillero; Bogados reconoce el tipo y el término («tres (3) días»), calcula el vencimiento en días hábiles con los feriados de la firma (el abogado lo confirma) y crea la tarea. Si el abogado escribe una explicación, el cliente la ve en su portal y le llega por email (nunca el texto procesal) |
 | **Tareas / plazos** | `CaseTask` con vencimiento, asignatario, listado overdue |
 | **Notificaciones** | In-app al cambiar estado, nuevo mensaje o doc compartido |
 | **Dashboard** | Conteos por estado, docs, mensajes, roles, tareas |
@@ -37,7 +38,7 @@ Sobre una base de expedientes, documentos y comunicación segura entre abogado y
 |------|-------------|
 | `/dashboard` | KPIs, casos por estado, próximos plazos (7 días), carga por abogado (admin), listado de casos |
 | `/casos/nuevo` | Alta de caso; el abogado ve clientes de sus casos y puede buscar otro por email exacto |
-| `/casos/[id]` | Documentos, notas, **timeline unificado** (notas + eventos), **tareas y plazos**, mensajes |
+| `/casos/[id]` | **Movimientos del proceso**, documentos, notas, **timeline unificado** (notas + eventos), **tareas y plazos**, mensajes |
 | `/tareas` | "Mis plazos": pendientes, vencidas, próximos 3 días, completadas (admin: toda la firma) |
 | `/agenda` | Próximas citas (confirmar/cancelar/completar), programar cita, editar mi disponibilidad |
 | `/portal/citas` | Cliente: sus citas y pedir una nueva en un hueco libre |
@@ -149,6 +150,7 @@ Los listados paginados aceptan `page` (default 1) y `pageSize` (default 20, máx
 | GET/POST | `/cases/:caseId/messages` | Mensajes del caso (paginado) |
 | GET | `/cases/:caseId/activity` | Timeline / auditoría |
 | GET/POST | `/cases/:caseId/tasks` | Tareas del caso |
+| GET/POST | `/cases/:caseId/movements` | Movimientos del proceso (el cliente solo ve los explicados, sin el texto procesal) |
 | GET | `/tasks` | Listar tareas (admin/abogado) |
 | GET | `/tasks/overdue` | Tareas vencidas sin completar |
 | POST | `/tasks` | Crear tarea (`caseId` en body) |
