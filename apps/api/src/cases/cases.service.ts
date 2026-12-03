@@ -69,6 +69,20 @@ export class CasesService {
     return toPaginated(items, total, page, pageSize);
   }
 
+  async lookupClient(email: string, user: JwtPayloadUser) {
+    const client = await this.prisma.user.findFirst({
+      where: { tenantId: user.tenantId, role: Role.CLIENTE, active: true, email },
+      select: { id: true, name: true, email: true },
+    });
+    if (!client || user.role !== Role.ABOGADO) return client;
+
+    const assignedElsewhere = await this.prisma.case.findFirst({
+      where: { tenantId: user.tenantId, clientId: client.id, lawyerId: { not: user.id } },
+      select: { id: true },
+    });
+    return assignedElsewhere ? null : client;
+  }
+
   async findOne(id: string, user: JwtPayloadUser) {
     const base = await getAccessibleCase(this.prisma, id, user);
     const c = await this.prisma.case.findFirst({
@@ -93,7 +107,10 @@ export class CasesService {
       user.role === Role.ABOGADO ? user.id : dto.lawyerId ?? user.id;
 
     if (lawyerId !== user.id) await this.assertValidLawyer(lawyerId, user.tenantId);
-    if (dto.clientId) await this.assertValidClient(dto.clientId, user.tenantId);
+    if (dto.clientId) {
+      await this.assertValidClient(dto.clientId, user.tenantId);
+      if (user.role === Role.ABOGADO) await this.assertClientNotAssignedElsewhere(dto.clientId, user);
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.case.create({
@@ -331,5 +348,13 @@ export class CasesService {
       },
     });
     if (!client) throw new BadRequestException('Cliente no válido');
+  }
+
+  private async assertClientNotAssignedElsewhere(clientId: string, user: JwtPayloadUser) {
+    const assignedElsewhere = await this.prisma.case.findFirst({
+      where: { tenantId: user.tenantId, clientId, lawyerId: { not: user.id } },
+      select: { id: true },
+    });
+    if (assignedElsewhere) throw new BadRequestException('Cliente no válido');
   }
 }

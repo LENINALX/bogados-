@@ -67,7 +67,7 @@ function setup() {
       findUniqueOrThrow: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
     },
-    case: { findFirst: jest.fn() },
+    case: { findFirst: jest.fn().mockResolvedValue({ id: 'case-law1', lawyerId: 'law1' }) },
     holiday: { findMany: jest.fn().mockResolvedValue([]) },
     activityEvent: { create: jest.fn() },
     $transaction: jest.fn(async (arg: unknown) =>
@@ -241,6 +241,14 @@ describe('AppointmentsService', () => {
       await expect(
         t.service.create({ clientId: 'cli1', lawyerId: 'law2', startsAt: MONDAY_9 }, lawyer, NOW),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('un abogado no puede programar citas a clientes sin casos propios', async () => {
+      t.prisma.case.findFirst.mockResolvedValue(null);
+      await expect(
+        t.service.create({ clientId: 'cli1', startsAt: MONDAY_9 }, lawyer, NOW),
+      ).rejects.toThrow('Cliente no válido');
+      expect(t.prisma.appointment.create).not.toHaveBeenCalled();
     });
 
     it('el admin sí puede crear en la agenda de cualquier abogado', async () => {

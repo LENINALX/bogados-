@@ -36,7 +36,7 @@ Sobre una base de expedientes, documentos y comunicación segura entre abogado y
 | Ruta | Qué muestra |
 |------|-------------|
 | `/dashboard` | KPIs, casos por estado, próximos plazos (7 días), carga por abogado (admin), listado de casos |
-| `/casos/nuevo` | Alta de caso con cliente existente o invitación de cliente nuevo |
+| `/casos/nuevo` | Alta de caso; el abogado ve clientes de sus casos y puede buscar otro por email exacto |
 | `/casos/[id]` | Documentos, notas, **timeline unificado** (notas + eventos), **tareas y plazos**, mensajes |
 | `/tareas` | "Mis plazos": pendientes, vencidas, próximos 3 días, completadas (admin: toda la firma) |
 | `/agenda` | Próximas citas (confirmar/cancelar/completar), programar cita, editar mi disponibilidad |
@@ -139,6 +139,7 @@ Los listados paginados aceptan `page` (default 1) y `pageSize` (default 20, máx
 | GET | `/dashboard/stats` | Conteos tenant-scoped (casos, docs, msgs, roles, tareas) |
 | CRUD | `/users` | Usuarios (admin) — listado paginado + filtro `role`/`q`. Crear sin `password` → invitación |
 | GET/POST | `/cases` | Listar (paginado, `status`/`q`) / crear casos |
+| GET | `/cases/clients/lookup?email=` | Buscar por email exacto; el abogado solo recibe clientes sin casos de otros abogados |
 | GET/PATCH/DELETE | `/cases/:id` | Detalle / actualizar / borrar |
 | PATCH | `/cases/:id/status` | Transición de estado (+ notificación) |
 | PATCH | `/cases/:id/assign` | Asignar abogado (admin) |
@@ -257,6 +258,7 @@ levanta el perfil completo de Docker Compose, carga el seed y ejecuta estos mism
 - En cada lectura de la sesión web se comprueba que el usuario siga activo y se refresca su rol: desactivar una cuenta corta el acceso al momento.
 - **Cliente** solo ve sus casos, notas no internas y documentos compartidos.
 - **Abogado** solo gestiona casos donde es el abogado asignado.
+- En Nuevo caso y Agenda, el abogado solo ve clientes vinculados a sus casos. La búsqueda exacta no revela clientes asignados a otros abogados; la API también valida el cliente al crear casos y citas.
 - **Admin** ve todo el tenant.
 - Global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) + **helmet**.
 - No hay secretos en el repositorio: usa `.env` local (ignorado por git).

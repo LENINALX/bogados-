@@ -18,7 +18,12 @@ export default async function NewCasePage() {
         })
       : Promise.resolve([]),
     prisma.user.findMany({
-      where: { tenantId, active: true, role: "CLIENTE" },
+      where: {
+        tenantId,
+        active: true,
+        role: "CLIENTE",
+        ...(role === "ABOGADO" ? { casesAsClient: { some: { tenantId, lawyerId: userId } } } : {}),
+      },
       select: { id: true, name: true, email: true },
       orderBy: { name: "asc" },
     }),
@@ -35,6 +40,7 @@ export default async function NewCasePage() {
           lawyers={lawyers}
           clients={clients}
           canPickLawyer={role === "ADMIN"}
+          canLookupClient={role === "ABOGADO"}
           currentUserId={userId}
         />
       </main>

@@ -14,6 +14,7 @@ import { Role } from '@prisma/client';
 import { CasesService } from './cases.service';
 import {
   AssignLawyerDto,
+  ClientLookupQueryDto,
   CreateCaseDto,
   ListCasesQueryDto,
   PatchStatusDto,
@@ -36,6 +37,13 @@ export class CasesController {
   @ApiOperation({ summary: 'Listar casos (paginado + filtros por rol)' })
   findAll(@CurrentUser() user: JwtPayloadUser, @Query() query: ListCasesQueryDto) {
     return this.cases.findAll(user, query);
+  }
+
+  @Get('clients/lookup')
+  @Roles(Role.ADMIN, Role.ABOGADO)
+  @ApiOperation({ summary: 'Buscar un cliente por email exacto' })
+  lookupClient(@CurrentUser() user: JwtPayloadUser, @Query() query: ClientLookupQueryDto) {
+    return this.cases.lookupClient(query.email, user);
   }
 
   @Get(':id')

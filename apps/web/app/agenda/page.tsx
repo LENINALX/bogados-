@@ -12,7 +12,12 @@ export default async function AgendaPage() {
   const [tenant, clients, cases, lawyers] = await Promise.all([
     prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { timezone: true } }),
     prisma.user.findMany({
-      where: { tenantId, role: "CLIENTE", active: true },
+      where: {
+        tenantId,
+        role: "CLIENTE",
+        active: true,
+        ...(isAdmin ? {} : { casesAsClient: { some: { tenantId, lawyerId: userId } } }),
+      },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

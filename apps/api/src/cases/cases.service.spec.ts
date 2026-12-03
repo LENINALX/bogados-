@@ -93,6 +93,74 @@ describe('CasesService.findAll (guards por rol)', () => {
   });
 });
 
+describe('CasesService cliente para abogado', () => {
+  const lawyer: JwtPayloadUser = {
+    id: 'law1',
+    email: 'abogado@demo.bogados',
+    role: Role.ABOGADO,
+    tenantId: 't1',
+    name: 'Lawyer',
+  };
+  let prisma: {
+    case: { findFirst: jest.Mock; create: jest.Mock };
+    user: { findFirst: jest.Mock };
+    $transaction: jest.Mock;
+  };
+  let service: CasesService;
+
+  beforeEach(() => {
+    prisma = {
+      case: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'new-case', title: 'Caso', clientId: 'cli2' }),
+      },
+      user: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cli2', name: 'Cliente', email: 'c@x.ec' }),
+      },
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    };
+    service = new CasesService(
+      prisma as never,
+      { log: jest.fn() } as never,
+      { notifyMany: jest.fn(), create: jest.fn() } as never,
+      { email: jest.fn() } as never,
+      { remove: jest.fn() } as never,
+    );
+  });
+
+  it('no crea un caso para un cliente asignado a otro abogado', async () => {
+    prisma.case.findFirst.mockResolvedValue({ id: 'other-case' });
+    await expect(
+      service.create({ title: 'Nuevo caso', clientId: 'cli2' }, lawyer),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.case.create).not.toHaveBeenCalled();
+  });
+
+  it('permite buscar por email exacto un cliente sin casos asignados a otros abogados', async () => {
+    await expect(service.lookupClient('c@x.ec', lawyer)).resolves.toEqual({
+      id: 'cli2',
+      name: 'Cliente',
+      email: 'c@x.ec',
+    });
+  });
+
+  it('permite vincular al caso un cliente disponible encontrado por email', async () => {
+    await service.create({ title: 'Nuevo caso', clientId: 'cli2' }, lawyer);
+    expect(prisma.case.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ lawyerId: 'law1', clientId: 'cli2' }) }),
+    );
+  });
+
+  it('no revela por email exacto a clientes de otros abogados', async () => {
+    prisma.case.findFirst.mockResolvedValue({ id: 'other-case' });
+    await expect(service.lookupClient('c@x.ec', lawyer)).resolves.toBeNull();
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({
+      where: { tenantId: 't1', role: Role.CLIENTE, active: true, email: 'c@x.ec' },
+      select: { id: true, name: true, email: true },
+    });
+  });
+});
+
 describe('CasesService.update (validación de lawyerId/clientId)', () => {
   let prisma: {
     case: { findFirst: jest.Mock; update: jest.Mock };

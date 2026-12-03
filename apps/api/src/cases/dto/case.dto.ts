@@ -1,9 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsEmail,
   IsEnum,
+  IsString,
   IsOptional,
   IsIn,
+  MaxLength,
   Matches,
   ValidateIf,
 } from 'class-validator';
@@ -32,6 +35,15 @@ export function normalizeProcessNumber(value: unknown): unknown {
 }
 
 const statusMessage = 'El estado debe ser Ingreso, Abierto, En pausa o Cerrado';
+
+export class ClientLookupQueryDto {
+  @ApiProperty({ maxLength: 254, description: 'Email exacto del cliente' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @IsString({ message: 'El email no es válido' })
+  @MaxLength(254, { message: 'El email no es válido' })
+  @IsEmail({}, { message: 'El email no es válido' })
+  email!: string;
+}
 
 export class CreateCaseDto {
   @ApiProperty({ minLength: CASE_TITLE_MIN, maxLength: CASE_TITLE_MAX })

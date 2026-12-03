@@ -12,7 +12,7 @@ import { useFieldErrors } from "./form/useFieldErrors";
 import { applyFilter, filters } from "@/lib/input-filters";
 
 type Option = { id: string; name: string; email?: string };
-type ClientMode = "none" | "existing" | "new";
+type ClientMode = "none" | "existing" | "new" | "lookup";
 type Field = "title" | "matterType" | "processNumber" | "description" | "clientName" | "clientEmail" | "clientPassword";
 
 const FIELD_FILTERS: Partial<Record<Field, (v: string) => string>> = {
@@ -28,17 +28,23 @@ export function NewCaseForm({
   lawyers,
   clients,
   canPickLawyer,
+  canLookupClient,
   currentUserId,
 }: {
   lawyers: Option[];
   clients: Option[];
   canPickLawyer: boolean;
+  canLookupClient: boolean;
   currentUserId: string;
 }) {
   const router = useRouter();
   const [clientMode, setClientMode] = useState<ClientMode>(clients.length ? "existing" : "none");
   const [manualPassword, setManualPassword] = useState(false);
   const [description, setDescription] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [lookupResult, setLookupResult] = useState<Option | null>(null);
+  const [lookupMessage, setLookupMessage] = useState<string | null>(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,15 +57,19 @@ export function NewCaseForm({
     matterType: [rules.maxLength(LIMITS.matterType)],
     processNumber: [rules.processNumber()],
     description: [rules.maxLength(LIMITS.caseDescription)],
-    ...(clientMode === "new"
+    ...(clientMode === "new" || clientMode === "lookup"
       ? {
-          clientName: [
-            rules.required("Escribe el nombre del cliente."),
-            rules.minLength(LIMITS.personName.min, `El nombre debe tener al menos ${LIMITS.personName.min} caracteres.`),
-            rules.maxLength(LIMITS.personName.max),
-          ],
           clientEmail: [rules.required("Escribe el email del cliente."), rules.email()],
-          ...(manualPassword ? { clientPassword: [rules.newPassword()] } : {}),
+          ...(clientMode === "new"
+            ? {
+                clientName: [
+                  rules.required("Escribe el nombre del cliente."),
+                  rules.minLength(LIMITS.personName.min, `El nombre debe tener al menos ${LIMITS.personName.min} caracteres.`),
+                  rules.maxLength(LIMITS.personName.max),
+                ],
+                ...(manualPassword ? { clientPassword: [rules.newPassword()] } : {}),
+              }
+            : {}),
         }
       : {}),
   };
@@ -80,6 +90,33 @@ export function NewCaseForm({
   });
   const cls = (name: Field, base = input) => `${base} ${errors[name] ? INVALID_INPUT : ""}`;
 
+  async function lookupClient() {
+    const email = clientEmail.trim().toLowerCase();
+    const emailError =
+      rules.required("Escribe el email del cliente.")(email) || rules.email()(email);
+    if (emailError) {
+      v.set("clientEmail", emailError);
+      return;
+    }
+
+    setLookupLoading(true);
+    setLookupResult(null);
+    setLookupMessage(null);
+    try {
+      const found = await nestFetch<Option | null>(`/cases/clients/lookup?email=${encodeURIComponent(email)}`);
+      setLookupResult(found);
+      setLookupMessage(
+        found
+          ? `Cliente encontrado: ${found.name} — ${found.email}`
+          : "No se encontró un cliente disponible con ese email.",
+      );
+    } catch (err) {
+      setLookupMessage(errorMessage(err, "No se pudo buscar el cliente."));
+    } finally {
+      setLookupLoading(false);
+    }
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (loading) return;
@@ -90,6 +127,10 @@ export function NewCaseForm({
 
     const values = Object.fromEntries(ORDER.map((k) => [k, k === "clientPassword" ? raw(k) : str(k)])) as Record<Field, string>;
     if (!v.submit(values)) return;
+    if (clientMode === "lookup" && !lookupResult) {
+      v.set("clientEmail", "Busca y selecciona un cliente disponible por su email exacto.");
+      return;
+    }
 
     setLoading(true);
     let clientCreated = false;
@@ -100,6 +141,7 @@ export function NewCaseForm({
       let clientId: string | undefined;
       let invitationFailed = false;
       if (clientMode === "existing") clientId = str("clientId") || undefined;
+      if (clientMode === "lookup") clientId = lookupResult?.id;
       if (clientMode === "new") {
         const created = await nestFetch<{ id: string; invitationSent: boolean }>("/auth/register-client", {
           method: "POST",
@@ -134,7 +176,12 @@ export function NewCaseForm({
       const text = errorMessage(err, "No se pudo crear el caso.");
       setLoading(false);
       if (!clientCreated && /email ya registrado/i.test(text)) {
-        v.set("clientEmail", "Ya hay un usuario con ese email en tu firma. Elige «Cliente existente» o usa otro email.");
+        v.set(
+          "clientEmail",
+          canLookupClient
+            ? "Ya hay un usuario con ese email. Usa «Buscar por email exacto» si está disponible para ti."
+            : "Ya hay un usuario con ese email en tu firma. Elige «Cliente existente» o usa otro email.",
+        );
       } else if (/número de proceso/i.test(text)) {
         v.set("processNumber", text);
       } else {
@@ -230,6 +277,7 @@ export function NewCaseForm({
           {(
             [
               ["existing", "Cliente existente"],
+              ...(canLookupClient ? [["lookup", "Buscar por email exacto"] as [ClientMode, string]] : []),
               ["new", "Invitar cliente nuevo"],
               ["none", "Sin cliente por ahora"],
             ] as [ClientMode, string][]
@@ -239,7 +287,12 @@ export function NewCaseForm({
                 type="radio"
                 name="clientMode"
                 checked={clientMode === mode}
-                onChange={() => setClientMode(mode)}
+                onChange={() => {
+                  setClientMode(mode);
+                  setLookupResult(null);
+                  setLookupMessage(null);
+                  v.reset();
+                }}
                 disabled={mode === "existing" && clients.length === 0}
               />
               {text}
@@ -257,9 +310,9 @@ export function NewCaseForm({
           </select>
         )}
 
-        {clientMode === "new" && (
+        {(clientMode === "new" || clientMode === "lookup") && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+            {clientMode === "new" && <div>
               <label className={label} htmlFor="clientName">Nombre *</label>
               <input
                 {...field("clientName")}
@@ -269,11 +322,20 @@ export function NewCaseForm({
                 className={cls("clientName")}
               />
               <FieldError id="clientName" error={errors.clientName} />
-            </div>
+            </div>}
             <div>
               <label className={label} htmlFor="clientEmail">Email *</label>
               <input
                 {...field("clientEmail")}
+                value={clientEmail}
+                onChange={(e) => {
+                  const filter = FIELD_FILTERS.clientEmail;
+                  const value = filter ? applyFilter(e.target, filter) : e.target.value;
+                  setClientEmail(value);
+                  setLookupResult(null);
+                  setLookupMessage(null);
+                  v.change("clientEmail", value);
+                }}
                 type="email"
                 required
                 maxLength={LIMITS.email}
@@ -283,37 +345,54 @@ export function NewCaseForm({
                 className={cls("clientEmail")}
               />
               <FieldError id="clientEmail" error={errors.clientEmail} />
+              {clientMode === "lookup" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={lookupClient}
+                    disabled={lookupLoading}
+                    className="btn-secondary mt-2"
+                  >
+                    {lookupLoading ? "Buscando…" : "Buscar email exacto"}
+                  </button>
+                  {lookupMessage && <p role="status" className="mt-2 text-xs text-slate-600">{lookupMessage}</p>}
+                </>
+              )}
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={manualPassword}
-                onChange={(e) => setManualPassword(e.target.checked)}
-              />
-              Asignar una contraseña temporal en lugar de enviar invitación por email
-            </label>
-            {manualPassword ? (
-              <div>
-                <label className={label} htmlFor="clientPassword">Contraseña temporal *</label>
-                <input
-                  {...field("clientPassword", !errors.clientPassword && "clientPassword-hint")}
-                  type="password"
-                  required
-                  maxLength={LIMITS.password.max}
-                  className={cls("clientPassword")}
-                  autoComplete="new-password"
-                />
-                <FieldError id="clientPassword" error={errors.clientPassword} />
-                {!errors.clientPassword && (
-                  <p id="clientPassword-hint" className="mt-1 text-xs text-slate-500">
-                    Entre {LIMITS.password.min} y {LIMITS.password.max} caracteres. Compártela con el cliente para que acceda al portal.
+            {clientMode === "new" && (
+              <>
+                <label className="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={manualPassword}
+                    onChange={(e) => setManualPassword(e.target.checked)}
+                  />
+                  Asignar una contraseña temporal en lugar de enviar invitación por email
+                </label>
+                {manualPassword ? (
+                  <div>
+                    <label className={label} htmlFor="clientPassword">Contraseña temporal *</label>
+                    <input
+                      {...field("clientPassword", !errors.clientPassword && "clientPassword-hint")}
+                      type="password"
+                      required
+                      maxLength={LIMITS.password.max}
+                      className={cls("clientPassword")}
+                      autoComplete="new-password"
+                    />
+                    <FieldError id="clientPassword" error={errors.clientPassword} />
+                    {!errors.clientPassword && (
+                      <p id="clientPassword-hint" className="mt-1 text-xs text-slate-500">
+                        Entre {LIMITS.password.min} y {LIMITS.password.max} caracteres. Compártela con el cliente para que acceda al portal.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 sm:col-span-2">
+                    El cliente recibirá un email con un enlace (válido 7 días) para activar su acceso al portal.
                   </p>
                 )}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500 sm:col-span-2">
-                El cliente recibirá un email con un enlace (válido 7 días) para activar su acceso al portal.
-              </p>
+              </>
             )}
           </div>
         )}

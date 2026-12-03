@@ -185,6 +185,7 @@ export class AppointmentsService {
       : await this.findClient(dto.clientId, actor.tenantId);
 
     if (dto.caseId) await this.assertCase(dto.caseId, client.id, actor);
+    else if (actor.role === Role.ABOGADO) await this.assertClientHasLawyerCase(client.id, actor);
 
     const startsAt = new Date(dto.startsAt);
     if (Number.isNaN(startsAt.getTime())) throw new BadRequestException('Fecha de la cita no válida');
@@ -484,6 +485,14 @@ export class AppointmentsService {
     if (actor.role === Role.ABOGADO && c.lawyerId !== actor.id) {
       throw new ForbiddenException('Sin acceso a ese caso');
     }
+  }
+
+  private async assertClientHasLawyerCase(clientId: string, actor: JwtPayloadUser) {
+    const c = await this.prisma.case.findFirst({
+      where: { tenantId: actor.tenantId, clientId, lawyerId: actor.id },
+      select: { id: true },
+    });
+    if (!c) throw new BadRequestException('Cliente no válido');
   }
 
   /** El cliente solo puede reservar exactamente un hueco de la disponibilidad. */
