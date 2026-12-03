@@ -14,8 +14,7 @@ declare module "next-auth" {
       role: Role;
       tenantId: string;
     };
-    /** JWT de la API Nest; ausente si hay `error`. */
-    accessToken?: string;
+    /** El JWT de la API Nest no viaja en la sesión: solo lo usa la pasarela /api/nest del servidor */
     error?: SessionError;
   }
 

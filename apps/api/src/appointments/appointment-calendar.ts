@@ -111,6 +111,14 @@ function timezoneComponent(timeZone: string, eventDate: Date): string[] {
   return lines;
 }
 
+/** STATUS del VEVENT (RFC 5545 §3.8.1.11): una cita cancelada no debe importarse como activa */
+const EVENT_STATUS: Record<string, string> = {
+  pendiente: 'TENTATIVE',
+  confirmada: 'CONFIRMED',
+  completada: 'CONFIRMED',
+  cancelada: 'CANCELLED',
+};
+
 function escapeText(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 }
@@ -169,6 +177,7 @@ export function buildAppointmentCalendar(
     `DTSTAMP:${utcDate(now)}`,
     `DTSTART;TZID=${firm.timezone}:${localDate(appointment.startsAt, firm.timezone)}`,
     `DTEND;TZID=${firm.timezone}:${localDate(appointment.endsAt, firm.timezone)}`,
+    ...(EVENT_STATUS[appointment.status] ? [`STATUS:${EVENT_STATUS[appointment.status]}`] : []),
     `SUMMARY:${escapeText(summary)}`,
     `DESCRIPTION:${escapeText(description)}`,
     'END:VEVENT',

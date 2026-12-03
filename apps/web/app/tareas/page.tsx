@@ -20,10 +20,11 @@ const FILTERS = {
 type Filter = keyof typeof FILTERS;
 
 export default async function TasksPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { f?: string; scope?: string };
+  searchParams: Promise<{ f?: string; scope?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const session = await requireRole("ADMIN", "ABOGADO");
   const { tenantId, role, id: userId } = session.user;
 

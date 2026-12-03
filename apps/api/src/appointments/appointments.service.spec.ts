@@ -251,6 +251,20 @@ describe('AppointmentsService', () => {
       expect(t.prisma.appointment.create).not.toHaveBeenCalled();
     });
 
+    it('la cita con caso queda en la línea de tiempo del caso (caseId de la actividad)', async () => {
+      await t.service.create({ clientId: 'cli1', caseId: 'case-law1', startsAt: MONDAY_9 }, lawyer, NOW);
+      expect(t.prisma.activityEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ type: 'APPOINTMENT_CREATED', caseId: 'case-law1' }),
+      });
+    });
+
+    it('sin caso, la actividad de la cita queda sin caseId', async () => {
+      await t.service.create({ clientId: 'cli1', startsAt: MONDAY_9 }, lawyer, NOW);
+      expect(t.prisma.activityEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ type: 'APPOINTMENT_CREATED', caseId: null }),
+      });
+    });
+
     it('el admin sí puede crear en la agenda de cualquier abogado', async () => {
       const appt = await t.service.create({ clientId: 'cli1', lawyerId: 'law2', startsAt: MONDAY_9 }, admin, NOW);
       expect(appt.lawyerId).toBe('law2');
@@ -333,6 +347,14 @@ describe('AppointmentsService', () => {
       await t.service.updateStatus('a1', { status: 'completada' }, lawyer, new Date('2026-10-05T15:30:00Z'));
       expect(t.notifications.create).not.toHaveBeenCalled();
       expect(t.mail.send).not.toHaveBeenCalled();
+    });
+
+    it('el cambio de estado de una cita con caso sale en la línea de tiempo del caso', async () => {
+      t.prisma.appointment.findFirst.mockResolvedValue({ ...future, caseId: 'case-law1' });
+      await t.service.updateStatus('a1', { status: 'confirmada' }, lawyer, NOW);
+      expect(t.prisma.activityEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ type: 'APPOINTMENT_CONFIRMED', caseId: 'case-law1' }),
+      });
     });
 
     it('una cita cancelada no vuelve a cambiar', async () => {

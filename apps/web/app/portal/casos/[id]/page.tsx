@@ -10,12 +10,12 @@ import { CaseTimeline } from "@/components/CaseTimeline";
 import { ProcessNumberLink } from "@/components/ProcessNumberLink";
 import { StateBadge } from "@/components/portal/StateBadge";
 import { clientCaseState } from "@/components/portal/case-state";
-import { toTimelineEvents, toTimelineNotes } from "@/lib/timeline";
+import { appointmentEventsWhere, toTimelineEvents, toTimelineNotes } from "@/lib/timeline";
 import { documentFields, messageFields } from "@/lib/client-fields";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import type { CaseRequestState } from "@bogados/shared";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
 type OpenRequest = Exclude<CaseRequestState, "aceptada">;
 
@@ -39,7 +39,8 @@ const initials = (name: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
-export default async function PortalCasePage({ params }: Props) {
+export default async function PortalCasePage(props: Props) {
+  const params = await props.params;
   const session = await requireRole("CLIENTE");
 
   const [tenant, c] = await Promise.all([
@@ -77,6 +78,13 @@ export default async function PortalCasePage({ params }: Props) {
 
   if (!c) notFound();
 
+  // Las citas del caso no cuelgan de c.activityEvents (se registran sin caseId). El caso ya se
+  // comprobó arriba como del cliente: solo llegan citas de este caso
+  const appointmentEvents = await prisma.activityEvent.findMany({
+    where: appointmentEventsWhere(session.user.tenantId, c.id),
+    include: { actor: { select: { name: true } } },
+  });
+
   // Solicitud del portal aún no aceptada: lo que importa al cliente es su estado
   const request = c.requestState && c.requestState !== "aceptada" ? c.requestState : null;
   const state = clientCaseState(c.status, request);
@@ -87,7 +95,7 @@ export default async function PortalCasePage({ params }: Props) {
   // Notas ya filtradas (isInternal=false); eventos por lista blanca de cliente
   const timeline = [
     ...toTimelineNotes(c.notes),
-    ...toTimelineEvents(c.activityEvents, "client"),
+    ...toTimelineEvents([...c.activityEvents, ...appointmentEvents], "client"),
   ];
 
   const sections = [

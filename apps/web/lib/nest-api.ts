@@ -1,13 +1,17 @@
 /**
  * Cliente hacia el backend NestJS (fuente de verdad para casos/docs/mensajes/usuarios).
- * El JWT de Nest vive en la sesión de NextAuth (cookie); se obtiene con getSession()
- * y se cachea en memoria de la pestaña.
+ * Las llamadas con sesión pasan por la pasarela del servidor de Next (/api/nest), que añade el
+ * JWT de Nest desde la cookie cifrada: el navegador nunca ve el token.
  */
-import { getSession, signOut } from "next-auth/react";
+import { signOut } from "next-auth/react";
+import { BFF_HEADER } from "./nest-proxy";
 
+/** API pública (sin sesión): recuperar contraseña, activar cuenta, registro de firmas. */
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "http://localhost:3001/api/v1";
+/** Pasarela con sesión del propio servidor de Next. */
+const BFF_BASE = "/api/nest";
 
 export class NestApiError extends Error {
   constructor(
@@ -19,27 +23,13 @@ export class NestApiError extends Error {
   }
 }
 
-let tokenPromise: Promise<string | null> | null = null;
 let signingOut = false;
 
-async function getNestToken(): Promise<string | null> {
-  if (!tokenPromise) {
-    tokenPromise = getSession()
-      .then((s) => (s && !s.error ? s.accessToken ?? null : null))
-      .catch(() => null);
-  }
-  const token = await tokenPromise;
-  if (!token) tokenPromise = null; // no cachear la ausencia: reintentar en la próxima llamada
-  return token;
-}
-
-export function clearNestToken() {
-  tokenPromise = null;
-}
+/** Se mantiene por compatibilidad: ya no hay token en memoria que olvidar. */
+export function clearNestToken() {}
 
 /** Sesión caducada, revocada o rechazada por la API: volver al login una sola vez. */
 function sessionExpired(): never {
-  clearNestToken();
   if (!signingOut) {
     signingOut = true;
     signOut({ callbackUrl: "/login?error=expired" });
@@ -48,14 +38,12 @@ function sessionExpired(): never {
 }
 
 async function authorizedFetch(path: string, init: RequestInit = {}) {
-  const token = await getNestToken();
-  if (!token) sessionExpired();
-
   const headers = new Headers(init.headers || {});
-  headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${API_BASE}${path.startsWith("/") ? path : `/${path}`}`, {
+  headers.set(BFF_HEADER, "1");
+  const res = await fetch(`${BFF_BASE}${path.startsWith("/") ? path : `/${path}`}`, {
     ...init,
     headers,
+    credentials: "same-origin",
   });
   if (res.status === 401) sessionExpired();
   return res;
@@ -110,7 +98,8 @@ function saveBlob(blob: Blob, fileName: string) {
   a.href = url;
   a.download = fileName;
   a.click();
-  URL.revokeObjectURL(url);
+  // Revocar en el acto puede cortar la descarga en algunos navegadores
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export async function nestDownloadBlob(documentId: string, fileName: string) {

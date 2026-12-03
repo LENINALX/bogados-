@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailedNoteIds, toTimelineEvents, toTimelineNotes } from "./timeline";
+import { appointmentEventsWhere, emailedNoteIds, toTimelineEvents, toTimelineNotes } from "./timeline";
 
 type Ev = Parameters<typeof toTimelineEvents>[0][number];
 
@@ -83,6 +83,15 @@ describe("avance del expediente en el cliente", () => {
   it("el staff también ve las tareas completadas y las citas", () => {
     const staff = toTimelineEvents([ev("TASK_COMPLETED", "Tarea completada: Redactar demanda")], "staff");
     expect(staff).toHaveLength(1);
+  });
+
+  it("las citas (registradas sin caseId) se buscan por meta.caseId, en la firma y sin duplicar", () => {
+    expect(appointmentEventsWhere("t1", "c1")).toEqual({
+      tenantId: "t1",
+      caseId: null,
+      type: { in: ["APPOINTMENT_CREATED", "APPOINTMENT_CONFIRMED", "APPOINTMENT_CANCELLED", "APPOINTMENT_COMPLETED"] },
+      meta: { path: ["caseId"], equals: "c1" },
+    });
   });
 });
 

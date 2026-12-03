@@ -162,6 +162,9 @@ export function ListSkeleton({
 
 /** Mensaje legible a partir de un error de la API (o un texto por defecto). */
 export function errorMessage(err: unknown, fallback: string) {
+  // Fallos de red («Failed to fetch»), JSON inválido o cancelaciones: mensajes técnicos en inglés, no para el usuario
+  if (err instanceof TypeError || err instanceof SyntaxError) return fallback;
+  if (err instanceof Error && err.name === "AbortError") return fallback;
   return err instanceof Error && err.message && !/^Error API \d+$/.test(err.message)
     ? err.message
     : fallback;

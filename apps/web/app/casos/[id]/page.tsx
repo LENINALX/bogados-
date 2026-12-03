@@ -18,13 +18,14 @@ import { CaseTasks } from "@/components/CaseTasks";
 import { ProcessNumberField } from "@/components/ProcessNumberField";
 import { CaseTimeline } from "@/components/CaseTimeline";
 import { staffLinks } from "@/lib/nav";
-import { emailedNoteIds, toTimelineEvents, toTimelineNotes } from "@/lib/timeline";
+import { appointmentEventsWhere, emailedNoteIds, toTimelineEvents, toTimelineNotes } from "@/lib/timeline";
 import { documentFields, messageFields } from "@/lib/client-fields";
 import { ScrollToHash } from "@/components/ScrollToHash";
 
-type Props = { params: { id: string }; searchParams: { aviso?: string } };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> };
 
-export default async function CaseDetailPage({ params, searchParams }: Props) {
+export default async function CaseDetailPage(props: Props) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const session = await requireRole("ADMIN", "ABOGADO");
   const { tenantId, role, id: userId } = session.user;
 
@@ -67,15 +68,22 @@ export default async function CaseDetailPage({ params, searchParams }: Props) {
 
   if (!c) notFound();
 
-  const staff = await prisma.user.findMany({
-    where: { tenantId, active: true, role: { in: ["ADMIN", "ABOGADO"] } },
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  const [staff, appointmentEvents] = await Promise.all([
+    prisma.user.findMany({
+      where: { tenantId, active: true, role: { in: ["ADMIN", "ABOGADO"] } },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    // Las citas del caso no cuelgan de c.activityEvents (se registran sin caseId)
+    prisma.activityEvent.findMany({
+      where: appointmentEventsWhere(tenantId, c.id),
+      include: { actor: { select: { name: true } } },
+    }),
+  ]);
 
   const timeline = [
     ...toTimelineNotes(c.notes, emailedNoteIds(c.activityEvents)),
-    ...toTimelineEvents(c.activityEvents, "staff"),
+    ...toTimelineEvents([...c.activityEvents, ...appointmentEvents], "staff"),
   ];
 
   const sectionLabel = role === "ADMIN" ? "Casos" : "Mis casos";

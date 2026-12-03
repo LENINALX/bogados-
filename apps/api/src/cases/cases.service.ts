@@ -76,6 +76,7 @@ export class CasesService {
     });
     if (!client || user.role !== Role.ABOGADO) return client;
 
+    // `not` no incluye lawyerId NULL: las solicitudes del portal sin abogado no bloquean al cliente
     const assignedElsewhere = await this.prisma.case.findFirst({
       where: { tenantId: user.tenantId, clientId: client.id, lawyerId: { not: user.id } },
       select: { id: true },
@@ -351,6 +352,7 @@ export class CasesService {
   }
 
   private async assertClientNotAssignedElsewhere(clientId: string, user: JwtPayloadUser) {
+    // Igual que en lookupClient: los casos sin abogado (lawyerId NULL) no cuentan como «de otro»
     const assignedElsewhere = await this.prisma.case.findFirst({
       where: { tenantId: user.tenantId, clientId, lawyerId: { not: user.id } },
       select: { id: true },

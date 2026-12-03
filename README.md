@@ -53,7 +53,7 @@ Sobre una base de expedientes, documentos y comunicación segura entre abogado y
 
 | Capa | Tecnología |
 |------|------------|
-| **apps/web** | Next.js 14 (App Router) + TypeScript + Tailwind — UI y NextAuth |
+| **apps/web** | Next.js 15 (App Router, React 19) + TypeScript + Tailwind — UI y NextAuth |
 | **apps/api** | **NestJS** + TypeScript + Prisma — backend REST versionado |
 | **Prisma** | PostgreSQL (esquema compartido en `prisma/`) |
 | **Auth** | NextAuth valida contra la API Nest y guarda su **JWT** en la sesión (cookie cifrada) |
@@ -262,6 +262,7 @@ levanta el perfil completo de Docker Compose, carga el seed y ejecuta estos mism
 - **Admin** ve todo el tenant.
 - Global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) + **helmet**.
 - No hay secretos en el repositorio: usa `.env` local (ignorado por git).
+- El navegador nunca recibe el JWT de la API: las llamadas con sesión pasan por la pasarela `/api/nest/*` del servidor de Next, que lo añade desde la cookie cifrada de NextAuth y exige la cabecera `x-bogados-bff` (protección CSRF). Solo las rutas públicas (recuperar contraseña, registro) van directas a la API.
 - Con `NODE_ENV=production` la API no arranca sin `JWT_SECRET`.
 - Citas: comprobar hueco y reservar van en una transacción `Serializable` (dos reservas simultáneas → una gana, la otra recibe 409). Los recordatorios los envía la propia API cada 30 min (`@nestjs/schedule`), sin endpoint público; se desactivan con `REMINDERS_ENABLED=false`.
 - Enlaces de invitación/recuperación: de un solo uso, con caducidad, y en BD solo se guarda su hash SHA-256. En producción hace falta `SMTP_URL` (sin él no se envían; nunca se escriben en logs).

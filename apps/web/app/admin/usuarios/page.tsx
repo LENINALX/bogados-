@@ -12,10 +12,11 @@ import { EmptyState, NoResults } from "@/components/ui";
 import { Users } from "lucide-react";
 
 export default async function UsersAdminPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { role?: string | string[]; q?: string | string[]; estado?: string | string[] };
+  searchParams: Promise<{ role?: string | string[]; q?: string | string[]; estado?: string | string[] }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const session = await requireRole("ADMIN");
   const { tenantId, id: userId } = session.user;
 

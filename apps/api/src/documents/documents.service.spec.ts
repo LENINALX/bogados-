@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { DocumentsService } from './documents.service';
+import { DocumentsService, toPdfText } from './documents.service';
 import { JwtPayloadUser } from '../common/decorators/current-user.decorator';
 
 const user = (id: string, role: Role): JwtPayloadUser => ({
@@ -122,10 +122,40 @@ describe('DocumentsService.upload', () => {
       expect(tx.document.create.mock.calls[0][0].data.sharedWithClient).toBe(false);
     });
 
+    it('genera el PDF aunque el juzgado o el cliente lleven tildes, ñ, emojis o letras fuera de WinAnsi', async () => {
+      prisma.user.findUnique.mockResolvedValue({ name: 'José Ñandú Őrs 😀' });
+      await service.generateFromTemplate('c1', { ...input, court: 'Unidad Judicial de Peñas «Nº 1» – 中', format: 'pdf' }, lawyer);
+      expect(storage.save.mock.calls[0][3].subarray(0, 5).toString()).toBe('%PDF-');
+    });
+
+    it('el nombre del archivo usa la fecha de Ecuador, no la UTC', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-04T02:30:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
+      try {
+        await service.generateFromTemplate('c1', { ...input, format: 'docx' }, lawyer);
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(storage.save.mock.calls[0][2]).toBe('escrito-impulso-2026-12-03.docx');
+    });
+
     it('solo permite generar al equipo del caso', async () => {
       await expect(service.generateFromTemplate('c1', { ...input, format: 'pdf' }, client)).rejects.toThrow(
         'Solo el equipo puede generar escritos',
       );
+    });
+  });
+
+  describe('toPdfText', () => {
+    it('conserva tildes, ñ y signos de WinAnsi', () => {
+      expect(toPdfText('SEÑOR/A JUEZ/A — «Nº 1» “Peñas” 5 €')).toBe('SEÑOR/A JUEZ/A — «Nº 1» “Peñas” 5 €');
+    });
+
+    it('une la tilde combinante (NFD) en un solo carácter', () => {
+      expect(toPdfText('José')).toBe('José');
+    });
+
+    it('cambia por «?» lo que la fuente estándar no puede dibujar', () => {
+      expect(toPdfText('Őrs 😀 中')).toBe('?rs ? ?');
     });
   });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CASE_STATUSES, CASE_STATUS_LABELS } from "@bogados/shared";
 import { nestFetch } from "@/lib/nest-api";
@@ -45,6 +45,15 @@ export function NewCaseForm({
   const [lookupResult, setLookupResult] = useState<Option | null>(null);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
+  // Cada cambio de email o de modo invalida la búsqueda en curso: una respuesta tardía no debe
+  // seleccionar el cliente de un email que ya no está escrito
+  const lookupSeq = useRef(0);
+  const invalidateLookup = () => {
+    lookupSeq.current += 1;
+    setLookupResult(null);
+    setLookupMessage(null);
+    setLookupLoading(false);
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,11 +108,14 @@ export function NewCaseForm({
       return;
     }
 
+    // Quita un error previo («Busca y selecciona…») ahora que el email es válido
+    v.change("clientEmail", email);
+    invalidateLookup();
+    const seq = lookupSeq.current;
     setLookupLoading(true);
-    setLookupResult(null);
-    setLookupMessage(null);
     try {
       const found = await nestFetch<Option | null>(`/cases/clients/lookup?email=${encodeURIComponent(email)}`);
+      if (seq !== lookupSeq.current) return;
       setLookupResult(found);
       setLookupMessage(
         found
@@ -111,9 +123,10 @@ export function NewCaseForm({
           : "No se encontró un cliente disponible con ese email.",
       );
     } catch (err) {
+      if (seq !== lookupSeq.current) return;
       setLookupMessage(errorMessage(err, "No se pudo buscar el cliente."));
     } finally {
-      setLookupLoading(false);
+      if (seq === lookupSeq.current) setLookupLoading(false);
     }
   }
 
@@ -289,8 +302,7 @@ export function NewCaseForm({
                 checked={clientMode === mode}
                 onChange={() => {
                   setClientMode(mode);
-                  setLookupResult(null);
-                  setLookupMessage(null);
+                  invalidateLookup();
                   v.reset();
                 }}
                 disabled={mode === "existing" && clients.length === 0}
@@ -332,8 +344,7 @@ export function NewCaseForm({
                   const filter = FIELD_FILTERS.clientEmail;
                   const value = filter ? applyFilter(e.target, filter) : e.target.value;
                   setClientEmail(value);
-                  setLookupResult(null);
-                  setLookupMessage(null);
+                  invalidateLookup();
                   v.change("clientEmail", value);
                 }}
                 type="email"

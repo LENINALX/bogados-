@@ -20,7 +20,7 @@ export async function AppShell({
   children: React.ReactNode;
 }) {
   const data = await getShellData(user);
-  const collapsed = cookies().get(SIDEBAR_COOKIE)?.value === "1";
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "1";
   return (
     <ShellFrame
       user={{ name: user.name, email: user.email, role: user.role }}

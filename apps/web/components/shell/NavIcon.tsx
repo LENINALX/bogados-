@@ -13,7 +13,10 @@ const ICONS: Record<NavIconName, React.ComponentType<LucideProps>> = {
   settings: Settings2,
 };
 
-export function NavIcon({ name, ...props }: { name: NavIconName } & LucideProps) {
+export function NavIcon({
+  name,
+  ...props
+}: { name: NavIconName; className?: string; strokeWidth?: number | string }) {
   const Icon = ICONS[name];
   return <Icon aria-hidden {...props} />;
 }

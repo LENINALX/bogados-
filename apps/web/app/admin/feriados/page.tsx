@@ -10,7 +10,8 @@ import { HolidaysManager } from "@/components/HolidaysManager";
  * Calendario de días no hábiles del bufete. Los términos procesales los saltan, así que
  * de esta lista depende que los vencimientos calculados sean correctos.
  */
-export default async function HolidaysPage({ searchParams }: { searchParams: { anio?: string } }) {
+export default async function HolidaysPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ anio?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const session = await requireRole("ADMIN");
   const { tenantId } = session.user;
 

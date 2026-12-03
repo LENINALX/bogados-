@@ -256,6 +256,8 @@ export class AppointmentsService {
           }
           await recordActivity(tx, {
             tenantId: actor.tenantId,
+            // Con caso, la cita sale también en la línea de tiempo del expediente
+            caseId: created.caseId,
             actorId: actor.id,
             type: 'APPOINTMENT_CREATED',
             summary: `${byClient ? 'Cita solicitada' : 'Cita programada'}: ${created.client.name} con ${created.lawyer.name}, ${this.when(startsAt, tenant.timezone)}`,
@@ -360,6 +362,7 @@ export class AppointmentsService {
       if (logged) {
         await recordActivity(tx, {
           tenantId: actor.tenantId,
+          caseId: current.caseId,
           actorId: actor.id,
           type: logged.type,
           summary: `Cita ${logged.verb}: ${current.client.name} con ${current.lawyer.name}, ${this.when(current.startsAt, tenant.timezone)}`,

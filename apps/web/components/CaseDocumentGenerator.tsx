@@ -32,11 +32,19 @@ export function CaseDocumentGenerator({ caseId }: { caseId: string }) {
     try {
       const document = await nestFetch<GeneratedDocument>(`/cases/${caseId}/documents/generate`, {
         method: "POST",
-        body: JSON.stringify({ template, format, court, opposingParty }),
+        body: JSON.stringify({ template, format, court: court.trim(), opposingParty: opposingParty.trim() || undefined }),
       });
-      await nestDownloadBlob(document.id, document.fileName);
+      // El escrito ya quedó guardado: si falla solo la descarga, se avisa sin decir que no se generó
       router.refresh();
-      setMessage({ type: "success", text: `Se generó y guardó ${document.fileName}.` });
+      try {
+        await nestDownloadBlob(document.id, document.fileName);
+        setMessage({ type: "success", text: `Se generó y guardó ${document.fileName}.` });
+      } catch {
+        setMessage({
+          type: "error",
+          text: `Se generó y guardó ${document.fileName}, pero no se pudo descargar. Recarga la página y descárgalo desde Documentos.`,
+        });
+      }
     } catch (error) {
       const text = error instanceof NestApiError ? error.message : "No se pudo generar el escrito.";
       setMessage({ type: "error", text });

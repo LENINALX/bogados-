@@ -12,6 +12,8 @@ const password = "demo1234";
 let tenantId: string;
 let adminId: string;
 let clientId: string;
+// Firmas creadas por el test de registro: se borran al final para no dejar datos en la base
+const registeredSlugs: string[] = [];
 
 type MailpitListMessage = {
   ID?: string;
@@ -132,8 +134,13 @@ test.describe("flujos E2E de Bogados", () => {
   });
 
   test.afterAll(async () => {
+    if (registeredSlugs.length) {
+      await prisma.tenant.deleteMany({ where: { slug: { in: registeredSlugs } } });
+    }
     if (adminId) {
       await setAdminTwoFactor(false);
+      // Las solicitudes del cliente quedarían huérfanas (clientId → NULL) al borrar al usuario
+      await prisma.case.deleteMany({ where: { tenantId, clientId } });
       await prisma.user.deleteMany({ where: { id: { in: [adminId, clientId] } } });
     }
     await prisma.$disconnect();
@@ -188,6 +195,7 @@ test.describe("flujos E2E de Bogados", () => {
     const firmName = `Firma E2E ${suffix}`;
     const email = `admin-${suffix}@bogados.test`;
     const sentAfter = Date.now();
+    registeredSlugs.push(`firma-e2e-${suffix}`);
 
     await page.goto("/registro");
     await page.getByLabel("Nombre de la firma").fill(firmName);
@@ -221,7 +229,8 @@ test.describe("flujos E2E de Bogados", () => {
     await page.goto("/portal/citas");
     await page.getByLabel("Abogado").selectOption({ label: "Luis Abogado" });
 
-    const slot = page.getByRole("radio").first();
+    // El día ya viene elegido; el primer hueco libre está en el grupo «Hora del …»
+    const slot = page.getByRole("radiogroup", { name: /^Hora del/ }).getByRole("radio").first();
     await expect(slot).toBeVisible();
     await slot.click();
     await page.getByLabel("Motivo (opcional)").fill(reason);

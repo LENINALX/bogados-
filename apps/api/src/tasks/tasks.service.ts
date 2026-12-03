@@ -144,25 +144,28 @@ export class TasksService {
       }
     }
 
-    const updated = await this.prisma.caseTask.update({
-      where: { id: task.id },
-      data,
-      include: taskInclude,
-    });
-
-    // La tarea completada entra en la línea de tiempo del caso (y del cliente, según su lista blanca)
-    if (dto.done === true) {
-      await recordActivity(this.prisma, {
-        tenantId: task.tenantId,
-        caseId: task.caseId,
-        actorId: user.id,
-        type: 'TASK_COMPLETED',
-        summary: `Tarea completada: ${task.title}`,
-        meta: { caseId: task.caseId, taskId: task.id, done: true },
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.caseTask.update({
+        where: { id: task.id },
+        data,
+        include: taskInclude,
       });
-    }
 
-    return updated;
+      // La tarea completada entra en la línea de tiempo del caso (y del cliente, según su lista blanca).
+      // Solo al pasar de pendiente a hecha: volver a marcarla hecha no duplica el evento
+      if (dto.done === true && !task.done) {
+        await recordActivity(tx, {
+          tenantId: task.tenantId,
+          caseId: task.caseId,
+          actorId: user.id,
+          type: 'TASK_COMPLETED',
+          summary: `Tarea completada: ${task.title}`,
+          meta: { caseId: task.caseId, taskId: task.id, done: true },
+        });
+      }
+
+      return updated;
+    });
   }
 
   async remove(id: string, user: JwtPayloadUser) {

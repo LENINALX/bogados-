@@ -10,8 +10,8 @@ const NEST_API_URL = (process.env.NEST_API_URL || process.env.NEXT_PUBLIC_API_UR
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
-export async function GET(_req: Request, { params }: { params: { slug: string } }) {
-  const slug = params.slug.toLowerCase();
+export async function GET(_req: Request, context: { params: Promise<{ slug: string }> }) {
+  const slug = (await context.params).slug.toLowerCase();
   if (!SLUG.test(slug)) return new Response(null, { status: 404 });
 
   const res = await fetch(`${NEST_API_URL}/tenants/public/${slug}/logo`, { cache: "no-store" }).catch(() => null);

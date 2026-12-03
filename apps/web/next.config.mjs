@@ -29,14 +29,20 @@ const csp = [
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(dev ? [] : ["upgrade-insecure-requests"]),
+  // Solo si la web se sirve por HTTPS: en un despliegue local por http (Docker, E2E) rompería las
+  // llamadas a la API pública en http://localhost:3001
+  ...(!dev && (process.env.NEXTAUTH_URL ?? "").startsWith("https://") ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Sin «X-Powered-By: Next.js»: no hace falta anunciar la tecnología ni su versión
   poweredByHeader: false,
-  ...(standalone && { output: "standalone" }),
+  ...(standalone && {
+    output: "standalone",
+    // Monorepo: trazar dependencias desde la raíz (node_modules y packages/shared)
+    outputFileTracingRoot: path.join(path.dirname(fileURLToPath(import.meta.url)), "../../"),
+  }),
   // Cabeceras de seguridad en todas las páginas
   async headers() {
     return [
@@ -59,10 +65,6 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
     },
-    // Monorepo: trazar dependencias desde la raíz (node_modules y packages/shared)
-    ...(standalone && {
-      outputFileTracingRoot: path.join(path.dirname(fileURLToPath(import.meta.url)), "../../"),
-    }),
   },
 };
 

@@ -195,7 +195,9 @@ export class DocumentsService {
         })
       : null;
     const template = documentTemplate(input.template);
-    const fileName = `escrito-${input.template}-${new Date().toISOString().slice(0, 10)}.${input.format}`;
+    // Fecha de Ecuador (no UTC): desde las 19:00 toISOString ya daría el día siguiente
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
+    const fileName = `escrito-${input.template}-${today}.${input.format}`;
     const values = {
       title: template.title,
       court: input.court.trim(),
@@ -343,6 +345,23 @@ function documentTemplate(template: GenerateDocumentDto['template']) {
   return templates[template];
 }
 
+/** Caracteres de Windows-1252 por encima de 0x7F que no están en Latin-1 (comillas tipográficas, €, guiones…). */
+const WIN_ANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+
+/**
+ * Las fuentes estándar de PDF (Times) solo codifican WinAnsi: tildes y ñ sí, pero un emoji, un
+ * ideograma o una letra como «ő» salen como bytes sueltos y el texto queda corrupto. Se normaliza
+ * a NFC (una «é» pegada como e + tilde combinante pasa a un solo carácter) y lo demás se cambia por «?».
+ */
+export function toPdfText(text: string): string {
+  return Array.from(text.normalize('NFC'), (ch) => {
+    const code = ch.codePointAt(0) ?? 0;
+    return (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || WIN_ANSI_EXTRA.includes(ch)
+      ? ch
+      : '?';
+  }).join('');
+}
+
 function renderPdf(paragraphs: string[]): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const pdf = new PDFDocument({ size: 'A4', margin: 72, bufferPages: true });
@@ -357,7 +376,7 @@ function renderPdf(paragraphs: string[]): Promise<Buffer> {
         pdf
           .font(index === 0 ? 'Times-Bold' : 'Times-Roman')
           .fontSize(index === 0 ? 13 : 11)
-          .text(text, { align: index === 0 ? 'center' : 'left' })
+          .text(toPdfText(text), { align: index === 0 ? 'center' : 'left' })
           .moveDown(0.45);
       }
     });

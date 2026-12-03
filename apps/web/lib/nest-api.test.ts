@@ -13,7 +13,7 @@ function json(status: number, body: unknown) {
   });
 }
 
-/** nest-api guarda el token y el estado de cierre en memoria: módulo nuevo por test. */
+/** nest-api guarda en memoria si ya está cerrando la sesión: módulo nuevo por test. */
 async function load() {
   vi.resetModules();
   return import("./nest-api");
@@ -21,7 +21,6 @@ async function load() {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  vi.mocked(getSession).mockResolvedValue({ accessToken: "jwt-1" } as never);
 });
 
 afterEach(() => {
@@ -30,21 +29,17 @@ afterEach(() => {
 });
 
 describe("nestFetch", () => {
-  it("envía el JWT de la sesión y desenvuelve `data`", async () => {
+  it("va por la pasarela del servidor, sin token en el navegador, y desenvuelve `data`", async () => {
     const { nestFetch } = await load();
     fetchMock.mockResolvedValue(json(200, { success: true, data: { id: "c1" } }));
 
     await expect(nestFetch("/cases/c1")).resolves.toEqual({ id: "c1" });
-    const headers = fetchMock.mock.calls[0][1].headers as Headers;
-    expect(headers.get("Authorization")).toBe("Bearer jwt-1");
-  });
-
-  it("pide la sesión una sola vez para varias llamadas", async () => {
-    const { nestFetch } = await load();
-    fetchMock.mockImplementation(async () => json(200, { data: {} }));
-
-    await Promise.all([nestFetch("/a"), nestFetch("/b"), nestFetch("/c")]);
-    expect(getSession).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/nest/cases/c1");
+    const headers = init.headers as Headers;
+    expect(headers.get("Authorization")).toBeNull();
+    expect(headers.get("x-bogados-bff")).toBe("1");
+    expect(getSession).not.toHaveBeenCalled();
   });
 
   it("401 → cierra la sesión una sola vez aunque fallen varias peticiones", async () => {
@@ -61,15 +56,6 @@ describe("nestFetch", () => {
     expect(signOut).toHaveBeenCalledWith({ callbackUrl: "/login?error=expired" });
   });
 
-  it("sesión revocada → no llama a la API y cierra la sesión", async () => {
-    vi.mocked(getSession).mockResolvedValue({ error: "revoked" } as never);
-    const { nestFetch } = await load();
-
-    await expect(nestFetch("/cases")).rejects.toMatchObject({ status: 401 });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(signOut).toHaveBeenCalledTimes(1);
-  });
-
   it("otros errores → NestApiError con el mensaje de la API, sin cerrar sesión", async () => {
     const { nestFetch } = await load();
     fetchMock.mockResolvedValue(json(400, { error: "Tipo de archivo no permitido" }));
@@ -83,12 +69,13 @@ describe("nestFetch", () => {
 });
 
 describe("nestPublicFetch", () => {
-  it("no envía token ni toca la sesión", async () => {
+  it("va directo a la API pública, sin pasarela ni sesión", async () => {
     const { nestPublicFetch } = await load();
     fetchMock.mockResolvedValue(json(200, { data: { ok: true } }));
 
     await expect(nestPublicFetch("/auth/forgot-password", { email: "a@b.co" })).resolves.toEqual({ ok: true });
-    const [, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/^https?:\/\/.+\/auth\/forgot-password$/);
     expect(init.method).toBe("POST");
     expect(JSON.stringify(init.headers ?? {})).not.toContain("Authorization");
     expect(getSession).not.toHaveBeenCalled();

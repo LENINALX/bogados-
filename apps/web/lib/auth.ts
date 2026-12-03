@@ -207,11 +207,8 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role;
         session.user.tenantId = token.tenantId;
       }
-      if (token.error) {
-        session.error = token.error;
-      } else {
-        session.accessToken = token.accessToken;
-      }
+      // El JWT de la API no sale al navegador: lo añade la pasarela /api/nest en el servidor
+      if (token.error) session.error = token.error;
       return session;
     },
   },

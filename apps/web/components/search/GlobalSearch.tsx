@@ -61,9 +61,12 @@ export function GlobalSearchProvider({ role, children }: { role: string; childre
         e.preventDefault();
         if (isOpen) close();
         else open();
-      } else if (e.key === "/" && !isOpen && !isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      } else if (e.key === "/" && !isOpen && !e.isComposing && !isTyping(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         open();
+      } else if (e.key === "Escape" && isOpen) {
+        // Por si el foco salió del diálogo (clic en una zona sin foco): Escape sigue cerrando
+        close();
       }
     }
     document.addEventListener("keydown", onKey);
@@ -198,7 +201,13 @@ function SearchDialog({ role, onClose }: { role: string; onClose: () => void }) 
     };
   }, []);
 
-  const data = state.kind === "done" ? state.data : state.kind === "loading" ? state.previous : null;
+  const raw = state.kind === "done" ? state.data : state.kind === "loading" ? state.previous : null;
+  // El cliente nunca ve (ni recorre con las flechas) otros clientes, aunque la API los devolviera:
+  // así las opciones coinciden con lo que se pinta y no aparece ningún enlace del despacho
+  const data = useMemo(
+    () => (raw && isClient ? { ...raw, clients: { items: [], hasMore: false } } : raw),
+    [raw, isClient],
+  );
 
   /** Opciones en orden de lectura: casos → clientes → documentos */
   const options: Option[] = useMemo(() => {
@@ -252,16 +261,18 @@ function SearchDialog({ role, onClose }: { role: string; onClose: () => void }) 
       return;
     }
     if (e.key !== "Tab" || !dialog.current) return;
+    const current = document.activeElement;
     const focusable = Array.from(
       dialog.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]'),
     );
     if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    // Con el foco en el propio diálogo (tras un clic en una zona sin foco) también se da la vuelta
+    if (e.shiftKey && (current === first || current === dialog.current)) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && (current === last || current === dialog.current)) {
       e.preventDefault();
       first.focus();
     }
@@ -349,8 +360,9 @@ function SearchDialog({ role, onClose }: { role: string; onClose: () => void }) 
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         onKeyDown={onDialogKeyDown}
-        className="animate-pop relative flex max-h-[min(36rem,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-2xl shadow-slate-900/20"
+        className="animate-pop relative focus:outline-none flex max-h-[min(36rem,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-2xl shadow-slate-900/20"
       >
         <h2 id={titleId} className="sr-only">
           Búsqueda global

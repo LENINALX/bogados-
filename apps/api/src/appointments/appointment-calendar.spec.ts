@@ -51,6 +51,25 @@ describe('buildAppointmentCalendar', () => {
     expect(calendar).toMatch(/END:VCALENDAR\r\n$/);
   });
 
+  it('una cita cancelada se exporta con STATUS:CANCELLED', () => {
+    const calendar = buildAppointmentCalendar(
+      {
+        id: 'a1',
+        startsAt: new Date('2026-10-05T14:00:00.000Z'),
+        endsAt: new Date('2026-10-05T15:00:00.000Z'),
+        status: 'cancelada',
+        reason: null,
+        note: null,
+        lawyer: { name: 'Luis' },
+        client: { name: 'Carla' },
+        case: null,
+      },
+      { name: 'Firma Demo', timezone: 'America/Guayaquil' },
+    ).toString('utf8');
+
+    expect(calendar).toContain('STATUS:CANCELLED');
+  });
+
   it('incluye cambios de horario estacional para la zona IANA del evento', () => {
     const calendar = buildAppointmentCalendar(
       {
@@ -67,6 +86,7 @@ describe('buildAppointmentCalendar', () => {
       { name: 'Firma Demo', timezone: 'America/New_York' },
     ).toString('utf8');
 
+    expect(calendar).toContain('STATUS:CONFIRMED');
     expect(calendar).toContain('BEGIN:DAYLIGHT');
     expect(calendar).toContain('BEGIN:STANDARD');
     expect(calendar.replace(/\r\n[ \t]/g, '')).toContain('DTSTART;TZID=America/New_York:20261005T100000');

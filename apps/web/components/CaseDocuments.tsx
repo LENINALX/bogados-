@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { NestApiError, nestFetch, nestDownloadBlob } from "@/lib/nest-api";
 import { LIMITS, checkUpload } from "@/lib/validation";
@@ -37,6 +37,8 @@ export function CaseDocuments({
   timeZone?: string;
 }) {
   const [docs, setDocs] = useState(initial);
+  // router.refresh() (p. ej. tras generar un escrito) trae una lista nueva del servidor: mostrarla
+  useEffect(() => setDocs(initial), [initial]);
   const [shared, setShared] = useState(true);
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);

@@ -38,10 +38,11 @@ const WEEK_TASKS_SHOWN = 8;
 const PAGE_SIZE = 20;
 
 export default async function DashboardPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { status?: string | string[]; q?: string | string[]; page?: string | string[] };
+  searchParams: Promise<{ status?: string | string[]; q?: string | string[]; page?: string | string[] }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const session = await requireRole("ADMIN", "ABOGADO");
   const { tenantId, role, id: userId } = session.user;
   const isAdmin = role === "ADMIN";

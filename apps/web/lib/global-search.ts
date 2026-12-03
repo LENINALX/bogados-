@@ -55,6 +55,8 @@ export function documentHref(role: SearchRole, caseId: string) {
  * al más reciente); el admin con varios casos (o ninguno) va a su ficha en Usuarios.
  */
 export function clientHref(role: SearchRole, c: SearchClient) {
+  // El cliente no busca otros clientes; si llegara uno, nunca un enlace del despacho
+  if (role === "CLIENTE") return "/portal";
   if (c.latestCase && (c.caseCount === 1 || role !== "ADMIN")) return `/casos/${c.latestCase.id}`;
   if (role === "ADMIN") return `/admin/usuarios?role=CLIENTE&q=${encodeURIComponent(c.email)}`;
   return "/dashboard";

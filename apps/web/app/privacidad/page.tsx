@@ -10,7 +10,7 @@ const sections = [
   {
     title: "Quién es responsable",
     paragraphs: [
-      "El despacho que lleva tu asunto decide para qué y cómo se usan tus datos y es el responsable del tratamiento. Bogados proporciona la plataforma y trata la información por cuenta del despacho y siguiendo sus instrucciones. Para consultas o solicitudes, dirígete a tu abogado o al despacho mediante los datos de contacto que aparecen en tu portal.",
+      "El despacho que lleva tu asunto decide para qué y cómo se usan tus datos y es el responsable del tratamiento. Bogados proporciona la plataforma y trata la información por cuenta del despacho y siguiendo sus instrucciones. Para consultas o solicitudes, dirígete a tu abogado o al despacho mediante los datos de contacto que el despacho haya publicado en tu portal.",
       "Esta política describe el uso de Bogados para gestionar la relación entre el despacho y sus clientes. El despacho puede facilitarte información adicional cuando la naturaleza de tu asunto lo requiera.",
     ],
   },
@@ -43,7 +43,7 @@ const sections = [
     title: "Tus derechos y cómo ejercerlos",
     paragraphs: [
       "Conforme a la Ley Orgánica de Protección de Datos Personales de Ecuador (LOPDP), puedes solicitar al despacho, según corresponda, acceso a tus datos, rectificación o actualización, eliminación, oposición, suspensión del tratamiento y portabilidad; también puedes retirar un consentimiento cuando el tratamiento se base en él. El ejercicio de un derecho puede estar sujeto a excepciones legales, por ejemplo, cuando sea necesario conservar información para cumplir una obligación o atender una reclamación.",
-      "Envía tu solicitud al despacho mediante el correo o teléfono que aparece en el portal, o contacta directamente a tu abogado. Indica el derecho que deseas ejercer, el asunto al que se refiere y un medio seguro para que el despacho pueda verificar tu identidad. No envíes documentos de identidad ni información sensible salvo que te los soliciten por un canal adecuado. El despacho atenderá la solicitud dentro del plazo legal y te explicará si necesita más información o si existe una excepción.",
+      "Envía tu solicitud al despacho mediante el correo o teléfono que aparece en el portal, si el despacho los ha publicado, o contacta directamente a tu abogado (por ejemplo, desde los mensajes de tu caso). Indica el derecho que deseas ejercer, el asunto al que se refiere y un medio seguro para que el despacho pueda verificar tu identidad. No envíes documentos de identidad ni información sensible salvo que te los soliciten por un canal adecuado. El despacho atenderá la solicitud dentro del plazo legal y te explicará si necesita más información o si existe una excepción.",
       "Si consideras que tu solicitud no fue atendida adecuadamente, puedes presentar una reclamación ante la Superintendencia de Protección de Datos Personales de Ecuador, sin perjuicio de otros recursos previstos por la ley.",
     ],
   },

@@ -9,8 +9,8 @@ export type SkeletonLayout = "list" | "detail" | "agenda" | "form";
  * y un contenido con la forma aproximada de la página, para que nada salte al aparecer.
  * Lo usan los `loading.tsx` de cada sección; la portada conserva el suyo.
  */
-export function PageSkeleton({ layout = "list", label = "Cargando…" }: { layout?: SkeletonLayout; label?: string }) {
-  const collapsed = cookies().get(SIDEBAR_COOKIE)?.value === "1";
+export async function PageSkeleton({ layout = "list", label = "Cargando…" }: { layout?: SkeletonLayout; label?: string }) {
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "1";
   return (
     <div data-collapsed={collapsed} className="app-shell min-h-dvh bg-shell" aria-busy="true">
       <p role="status" className="sr-only">

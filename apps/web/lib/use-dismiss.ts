@@ -5,9 +5,9 @@ import { RefObject, useEffect } from "react";
 /** Cierra un menú/popover al pulsar fuera o con Escape (devuelve el foco al disparador). */
 export function useDismiss(
   open: boolean,
-  ref: RefObject<HTMLElement>,
+  ref: RefObject<HTMLElement | null>,
   onClose: () => void,
-  trigger?: RefObject<HTMLElement>,
+  trigger?: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     if (!open) return;

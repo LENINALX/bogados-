@@ -50,6 +50,27 @@ const CLIENT_VISIBLE = new Set([
   "APPOINTMENT_COMPLETED",
 ]);
 
+/**
+ * Las citas se registran como actividad de la firma (sin caseId) y llevan el caso en meta.caseId:
+ * no llegan por la relación case.activityEvents y hay que buscarlas aparte (ver appointmentEventsWhere).
+ */
+export const APPOINTMENT_EVENT_TYPES = [
+  "APPOINTMENT_CREATED",
+  "APPOINTMENT_CONFIRMED",
+  "APPOINTMENT_CANCELLED",
+  "APPOINTMENT_COMPLETED",
+];
+
+/** Filtro Prisma de los eventos de citas de un caso que no tienen caseId propio (sin duplicar los que sí). */
+export function appointmentEventsWhere(tenantId: string, caseId: string): Prisma.ActivityEventWhereInput {
+  return {
+    tenantId,
+    caseId: null,
+    type: { in: APPOINTMENT_EVENT_TYPES },
+    meta: { path: ["caseId"], equals: caseId },
+  };
+}
+
 function meta(e: ActivityEvent) {
   return (e.meta ?? {}) as Prisma.JsonObject;
 }
