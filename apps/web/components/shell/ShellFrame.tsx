@@ -233,7 +233,7 @@ function Sidebar({
     <aside
       aria-label="Barra lateral"
       aria-hidden={collapsed}
-      inert={collapsed ? ("" as unknown as boolean) : undefined}
+      inert={collapsed}
       className="app-sidebar shell-panel relative z-10 hidden w-72 flex-col overflow-hidden rounded-[18px] xl:flex"
     >
       <div className="flex items-start gap-2 p-3 pb-2">

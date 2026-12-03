@@ -7,6 +7,7 @@ import { BrandMark } from "@/components/shell/BrandMark";
 import { useDismiss } from "@/lib/use-dismiss";
 
 const SECTIONS = [
+  { id: "proceso", label: "Proceso" },
   { id: "funciones", label: "Funcionalidades" },
   { id: "como-funciona", label: "Cómo funciona" },
   { id: "seguridad", label: "Seguridad" },

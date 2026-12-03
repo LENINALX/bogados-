@@ -109,7 +109,7 @@ function Panel({ id, active, children }: { id: View; active: boolean; children: 
       id={`panel-${id}`}
       aria-labelledby={`tab-${id}`}
       aria-hidden={!active}
-      inert={!active ? ("" as unknown as boolean) : undefined}
+      inert={!active}
       data-active={active}
       className="showcase-panel [grid-area:1/1]"
     >

@@ -15,6 +15,12 @@ import { ArrowRight, Play } from "lucide-react";
  * Con el scroll, el fondo se mueve más despacio que el texto (parallax) y el texto se desvanece.
  * Con movimiento reducido solo quedan fundidos.
  */
+const PROOF = [
+  "Términos en días hábiles con los feriados de Ecuador",
+  "Consulta del SATJE en un clic",
+  "Datos aislados por firma",
+];
+
 export function Hero() {
   return (
     <section
@@ -30,22 +36,22 @@ export function Hero() {
           <span aria-hidden className="hero-rule hero-rule-right hidden h-px w-12 bg-accent-light/80 sm:block" />
         </p>
 
-        <h1 className="mt-6 text-[clamp(2.1rem,4.7vw,4.25rem)] font-bold uppercase leading-[1.06] tracking-[-0.012em]">
+        <h1 className="mt-7 font-display text-[clamp(2.6rem,6.4vw,5.75rem)] font-medium leading-[1.02] tracking-[-0.03em]">
           <span className="hero-line">
             <span className="hero-line-inner" style={{ animationDelay: "180ms" }}>
-              Tu despacho, ordenado.
+              Tu despacho, en orden.
             </span>
           </span>
           <span className="hero-line">
             <span className="hero-line-inner" style={{ animationDelay: "300ms" }}>
-              Tus clientes, <span className="hero-accent text-accent-light">informados</span>.
+              Tus clientes, <em className="hero-accent font-normal italic text-accent-light">informados</em>.
             </span>
           </span>
         </h1>
 
-        <p className="hero-rise mt-7 max-w-2xl text-pretty text-base leading-relaxed text-white/70 sm:text-lg" style={{ animationDelay: "420ms" }}>
-          Expedientes, documentos, citas y mensajes en un solo lugar, con un portal donde cada cliente sigue su caso sin
-          tener que llamarte.
+        <p className="hero-rise mt-8 max-w-2xl text-pretty text-base leading-relaxed text-white/70 sm:text-lg" style={{ animationDelay: "420ms" }}>
+          Expedientes, términos, documentos, citas y mensajes en un solo lugar, con un portal donde cada cliente sigue su
+          caso sin tener que llamarte.
         </p>
 
         <div className="hero-rise mt-10 flex flex-wrap items-center justify-center gap-3" style={{ animationDelay: "500ms" }}>
@@ -63,6 +69,19 @@ export function Hero() {
             Ver demostración
           </a>
         </div>
+
+        {/* Hechos del producto (no cifras inventadas): lo que distingue a Bogados en Ecuador */}
+        <ul
+          className="hero-rise mt-12 flex flex-col items-center gap-x-6 gap-y-2 text-[13px] text-white/60 sm:flex-row sm:flex-wrap sm:justify-center"
+          style={{ animationDelay: "640ms" }}
+        >
+          {PROOF.map((item) => (
+            <li key={item} className="flex items-center gap-2">
+              <span aria-hidden className="h-1 w-1 rounded-full bg-accent-light" />
+              {item}
+            </li>
+          ))}
+        </ul>
       </div>
 
       <a href="#demo" aria-label="Bajar a la demostración" className="hero-cue absolute bottom-44 left-1/2 hidden -translate-x-1/2 [@media(min-height:940px)]:sm:block">
@@ -88,25 +107,14 @@ export function HeroBackdrop({ fade = true }: { fade?: boolean }) {
         <div className="hero-glow absolute -left-[10%] -top-[20%] h-[80%] w-[70%] rounded-full bg-[radial-gradient(closest-side,rgba(196,110,86,0.26),transparent)] blur-2xl" />
         <div className="absolute -right-[15%] top-[10%] h-[70%] w-[60%] rounded-full bg-[radial-gradient(closest-side,rgba(98,150,124,0.24),transparent)] blur-2xl" />
 
-        {/* Balanza grande, apenas visible */}
-        <svg
-          viewBox="0 0 24 24"
-          className="absolute right-[-8rem] top-1/2 h-[46rem] w-[46rem] -translate-y-1/2 text-white opacity-[0.05] sm:right-[-4rem]"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="0.22"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-          <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-          <path d="M7 21h10" />
-          <path d="M12 3v18" />
-          <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
-        </svg>
+        {/* Signo de párrafo («§»), la marca de los códigos: grande, en trazo y apenas visible */}
+        <span className="absolute -right-[6rem] top-1/2 -translate-y-1/2 select-none font-display text-[44rem] font-light leading-none text-transparent opacity-[0.07] [-webkit-text-stroke:1.5px_white] sm:-right-[2rem]">
+          §
+        </span>
 
-        {/* Columnas clásicas al fondo */}
-        <Columns />
+        {/* Pliego: líneas finas como las de un papel de escritos, que se desvanecen hacia arriba */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:100%_44px] [mask-image:linear-gradient(to_top,black,transparent_75%)]" />
+        <div className="absolute inset-y-0 left-[12%] w-px bg-accent-light/15 [mask-image:linear-gradient(to_top,black,transparent_80%)]" />
 
         {/* Grano de película y viñeta */}
         <div className="hero-grain absolute inset-0 opacity-[0.09] mix-blend-overlay" />
@@ -115,32 +123,5 @@ export function HeroBackdrop({ fade = true }: { fade?: boolean }) {
       {/* Funde la portada con el fondo de la página, donde se apoya la demostración */}
       {fade && <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-canvas" />}
     </div>
-  );
-}
-
-function Columns() {
-  const xs = [60, 230, 400, 800, 970, 1140];
-  return (
-    <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[70%] w-full text-white opacity-[0.07]">
-      <g fill="currentColor">
-        {/* Entablamento */}
-        <rect x="0" y="40" width="1200" height="14" />
-        <rect x="0" y="62" width="1200" height="6" />
-        {xs.map((x) => (
-          <g key={x}>
-            <rect x={x - 34} y="76" width="68" height="12" />
-            <rect x={x - 26} y="88" width="52" height="8" />
-            <rect x={x - 22} y="96" width="44" height="380" />
-            {/* Estrías */}
-            {[-12, -4, 4, 12].map((dx) => (
-              <rect key={dx} x={x + dx - 1} y="104" width="2" height="364" fill="#0b1311" opacity="0.5" />
-            ))}
-            <rect x={x - 28} y="476" width="56" height="10" />
-            <rect x={x - 34} y="486" width="68" height="12" />
-          </g>
-        ))}
-        <rect x="0" y="498" width="1200" height="22" />
-      </g>
-    </svg>
   );
 }

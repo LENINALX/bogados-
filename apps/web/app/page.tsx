@@ -8,6 +8,8 @@ import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { FeatureBento } from "@/components/landing/FeatureBento";
 import { Reveal } from "@/components/landing/Reveal";
 import { Hero } from "@/components/landing/Hero";
+import { ProcessStory } from "@/components/landing/ProcessStory";
+import { MobileCta } from "@/components/landing/MobileCta";
 
 const STEPS = [
   { title: "Solicita tu caso", text: "Describe tu situación desde el portal. Sin llamadas ni formularios en papel." },
@@ -26,9 +28,9 @@ const SECURITY = [
 function SectionHeading({ eyebrow, title, text, light = false }: { eyebrow: string; title: string; text?: string; light?: boolean }) {
   return (
     <Reveal className="mx-auto max-w-3xl text-center">
-      <p className={`text-sm font-semibold ${light ? "text-accent-light" : "text-brand-700"}`}>{eyebrow}</p>
+      <p className={`text-[12px] font-semibold uppercase tracking-[0.18em] ${light ? "text-accent-light" : "text-accent"}`}>{eyebrow}</p>
       <h2
-        className={`mt-3 text-balance text-[clamp(2rem,4.5vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.035em] ${
+        className={`mt-3 text-balance font-display text-[clamp(2.1rem,4.6vw,3.5rem)] font-medium leading-[1.06] tracking-[-0.025em] ${
           light ? "text-white" : "text-brand-900"
         }`}
       >
@@ -61,6 +63,20 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* El núcleo: del juzgado al cliente, contado con el scroll */}
+        <section id="proceso" className="scroll-mt-16 py-16 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <SectionHeading
+              eyebrow="Del juzgado a tu cliente"
+              title="Una providencia entra. Un término se cumple. Tu cliente lo sabe."
+              text="Lo que hoy son tres tareas sueltas (leer el SATJE, contar los días, avisar al cliente) en Bogados es un solo paso."
+            />
+            <div className="mt-10 lg:mt-4">
+              <ProcessStory />
+            </div>
+          </div>
+        </section>
+
         {/* Funcionalidades */}
         <section id="funciones" className="scroll-mt-16 bg-surface/50 py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -75,8 +91,19 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Manifiesto */}
+        <section aria-label="Por qué Bogados" className="py-20 sm:py-28">
+          <Reveal className="mx-auto max-w-4xl px-4 text-center sm:px-6">
+            <span aria-hidden className="font-display text-6xl leading-none text-accent/40">“</span>
+            <p className="mt-2 text-balance font-display text-[clamp(1.75rem,3.8vw,3rem)] font-normal leading-[1.18] tracking-[-0.02em] text-brand-900">
+              Menos llamadas preguntando «¿cómo va mi caso?». <span className="manifesto-mark italic">Más tiempo para el caso.</span>
+            </p>
+            <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.18em] text-slate-500">Hecho en Ecuador, para el ejercicio en Ecuador</p>
+          </Reveal>
+        </section>
+
         {/* Cómo funciona (para el cliente) */}
-        <section id="como-funciona" className="scroll-mt-16 py-20 sm:py-28">
+        <section id="como-funciona" className="scroll-mt-16 border-t border-slate-900/[0.06] bg-surface/50 pb-28 pt-20 sm:pb-36 sm:pt-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
               eyebrow="Para tus clientes"
@@ -104,10 +131,17 @@ export default async function HomePage() {
         </section>
 
         {/* Seguridad: banda oscura en ambos temas */}
-        <section id="seguridad" className="relative scroll-mt-16 overflow-hidden border-y border-white/5 bg-[#0f1a17] py-20 text-white sm:py-28">
+        <section id="seguridad" className="relative scroll-mt-16 bg-[#0f1a17] py-20 text-white sm:py-28">
+          {/* Transiciones curvas (en vez de cortes rectos) */}
+          <svg aria-hidden viewBox="0 0 1440 80" preserveAspectRatio="none" className="absolute inset-x-0 bottom-full -mb-px h-10 w-full text-[#0f1a17] sm:h-16">
+            <path d="M0 80V40C240 6 480 0 720 0s480 6 720 40v40Z" fill="currentColor" />
+          </svg>
+          <svg aria-hidden viewBox="0 0 1440 80" preserveAspectRatio="none" className="absolute inset-x-0 top-full -mt-px h-10 w-full rotate-180 text-[#0f1a17] sm:h-16">
+            <path d="M0 80V40C240 6 480 0 720 0s480 6 720 40v40Z" fill="currentColor" />
+          </svg>
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_55%_at_50%_0%,rgba(63,107,86,0.42),transparent_70%)]"
+            className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(45%_55%_at_50%_0%,rgba(63,107,86,0.42),transparent_70%)]"
           />
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
@@ -136,20 +170,27 @@ export default async function HomePage() {
         </section>
 
         {/* Llamada final */}
-        <section className="py-20 sm:py-28">
-          <Reveal className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-            <h2 className="text-balance text-[clamp(2rem,4.5vw,3.25rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-brand-900">
-              Tu despacho, en orden desde hoy.
+        <section id="empezar" className="px-4 pb-20 pt-32 sm:px-6 sm:pb-28 sm:pt-40 lg:px-8">
+          <Reveal className="relative isolate mx-auto max-w-5xl overflow-hidden rounded-[32px] bg-[#0f1a17] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(196,110,86,0.28),transparent_70%),radial-gradient(60%_80%_at_100%_100%,rgba(98,150,124,0.3),transparent_70%)]" />
+            <span aria-hidden className="pointer-events-none absolute -bottom-24 -right-6 -z-10 select-none font-display text-[22rem] font-light leading-none text-transparent opacity-[0.08] [-webkit-text-stroke:1.5px_white]">
+              §
+            </span>
+            <h2 className="text-balance font-display text-[clamp(2.1rem,4.6vw,3.5rem)] font-medium leading-[1.06] tracking-[-0.025em]">
+              Tu despacho, en orden <em className="font-normal italic text-accent-light">desde hoy</em>.
             </h2>
-            <p className="mt-4 text-lg text-slate-500">
+            <p className="mx-auto mt-4 max-w-xl text-lg text-white/65">
               Entra con el código de tu firma, o crea la cuenta de tu despacho en un minuto.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <Link href="/login" className="btn-accent group rounded-full px-7 py-3.5 text-[0.9375rem] uppercase tracking-[0.06em]">
                 Iniciar sesión
                 <ArrowRight className="cta-arrow h-4 w-4" aria-hidden />
               </Link>
-              <Link href="/registro" className="btn-ghost rounded-full px-5 py-3 text-[0.9375rem] text-brand-700 hover:text-brand-700">
+              <Link
+                href="/registro"
+                className="btn rounded-full border border-white/20 bg-white/10 px-6 py-3.5 text-[0.9375rem] text-white backdrop-blur-md hover:border-white/35 hover:bg-white/15"
+              >
                 Registrar mi despacho
                 <ChevronRight className="h-4 w-4" aria-hidden />
               </Link>
@@ -159,6 +200,7 @@ export default async function HomePage() {
       </main>
 
       <AppFooter />
+      <MobileCta />
     </div>
   );
 }

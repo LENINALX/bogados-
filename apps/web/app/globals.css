@@ -1139,6 +1139,89 @@
   }
 }
 
+/* ── «Del juzgado a tu cliente» (scroll guiado) ── */
+/* Escritorio: el paso activo se ve entero; los demás quedan en segundo plano */
+@media (min-width: 1024px) {
+  .story-step {
+    opacity: 0.32;
+    transition: opacity 500ms var(--ease-premium);
+  }
+  .story-step[data-active="true"] {
+    opacity: 1;
+  }
+}
+/* Escenas: la nueva llega de abajo y se enfoca; la anterior se aparta */
+.story-scene {
+  transition:
+    opacity 520ms var(--ease-premium),
+    transform 700ms var(--ease-premium),
+    filter 520ms var(--ease-premium);
+}
+.story-scene[data-active="false"] {
+  opacity: 0;
+  transform: translateY(24px) scale(0.97);
+  filter: blur(6px);
+  pointer-events: none;
+}
+/* Rotulador sobre el término: se dibuja al mostrarse la escena */
+.story-mark {
+  background: linear-gradient(rgb(var(--accent-light) / 0.45), rgb(var(--accent-light) / 0.45)) no-repeat 0 85% / 100% 55%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-scene[data-active="true"] .story-mark {
+    animation: story-mark 900ms var(--ease-premium) 350ms both;
+  }
+  .story-scene[data-active="true"] .story-toast {
+    animation: story-toast 700ms var(--ease-premium) 500ms both;
+  }
+  .story-float {
+    animation: story-float 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes story-mark {
+  from {
+    background-size: 0% 55%;
+  }
+}
+@keyframes story-toast {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes story-float {
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+/* Frase manifiesto: el fragmento destacado se subraya al aparecer */
+.manifesto-mark {
+  background: linear-gradient(rgb(var(--accent) / 0.22), rgb(var(--accent) / 0.22)) no-repeat 0 88% / 100% 0.32em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal[data-shown="true"] .manifesto-mark {
+    animation: manifesto-mark 1100ms var(--ease-premium) 500ms both;
+  }
+}
+@keyframes manifesto-mark {
+  from {
+    background-size: 0% 0.32em;
+  }
+}
+
+/* Barra fija de acción en móvil */
+.mobile-cta {
+  transition:
+    transform 420ms var(--ease-premium),
+    opacity 300ms ease;
+}
+.mobile-cta[data-show="false"] {
+  transform: translateY(120%);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Cambio de tema suave (sin saltos bruscos de brillo); solo durante el cambio */
 .theme-transition,
 .theme-transition * {
@@ -1168,7 +1251,9 @@
   .reveal,
   .reveal-line,
   .reveal .pop-in,
-  .showcase-panel[data-active="false"] {
+  .showcase-panel[data-active="false"],
+  .story-scene[data-active="false"],
+  .mobile-cta[data-show="false"] {
     transform: none;
     filter: none;
   }
