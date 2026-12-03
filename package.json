@@ -16,6 +16,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:fix-doc-names": "tsx prisma/fix-document-names.ts",
     "db:studio": "prisma studio",
+    "db:backup": "node scripts/backup.mjs",
     "postinstall": "prisma generate",
     "dev:web": "npm run dev -w @bogados/web",
     "dev:api": "npm run start:dev -w @bogados/api",
@@ -28,8 +29,7 @@
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
-    "bcryptjs": "^2.4.3",
-    "zod": "^3.23.8"
+    "bcryptjs": "^2.4.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -42,6 +42,20 @@
     "seed": "tsx prisma/seed.ts"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    },
+    "exceljs": {
+      "uuid": "^11.1.1"
+    },
+    "@nestjs/cli": {
+      "glob": "^15.0.0"
+    },
+    "next-auth": {
+      "nodemailer": "10.2.0"
+    }
   }
 }

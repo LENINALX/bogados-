@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Gavel, Mail, Plus, Scale, Sparkles, X } from "lucide-react";
+import { Ban, Eye, Gavel, Mail, Plus, Scale, Sparkles, X } from "lucide-react";
 import { nestFetch } from "@/lib/nest-api";
 import { MAX_TERM_DAYS, formatYmdLong, formatYmdShort, todayYmd } from "@/lib/terms";
 import { MOVEMENT_KINDS, MOVEMENT_LIMITS, MovementKind, suggestKind, suggestTermDays } from "@/lib/movements";
@@ -26,6 +26,10 @@ export type MovementItem = {
   createdAt: string;
   author: { id: string; name: string };
   task: { id: string; title: string; dueAt: string; done: boolean; termDays: number | null } | null;
+  /** Anulado por error de registro: el cliente ya no lo ve */
+  voidedAt?: string | null;
+  voidReason?: string | null;
+  voidedBy?: { id: string; name: string } | null;
 };
 
 type Field = "notifiedOn" | "text" | "termDays" | "taskTitle" | "summary";
@@ -51,8 +55,13 @@ export function CaseMovements({
   clientName,
   timeZone,
   canManageHolidays,
+  currentUserId,
+  isAdmin,
 }: {
   caseId: string;
+  /** Quien registró un movimiento o un admin puede anularlo */
+  currentUserId: string;
+  isAdmin: boolean;
   initial: MovementItem[];
   staff: { id: string; name: string }[];
   /** El abogado del caso (o quien registra, si no hay) */
@@ -431,41 +440,198 @@ export function CaseMovements({
       ) : (
         <ol className="max-h-[28rem] divide-y divide-slate-900/[0.06] overflow-y-auto">
           {items.map((m) => (
-            <li key={m.id} className="px-4 py-3 text-sm sm:px-5">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-medium text-slate-900">{m.label}</span>
-                <span className="text-xs tabular-nums text-slate-500">notificación: {formatYmdShort(m.notifiedOn)}</span>
-                <span aria-hidden className="text-slate-300">·</span>
-                <span className="text-xs text-slate-500">{m.author.name}</span>
-              </div>
-              <details className="group mt-1">
-                <summary className="line-clamp-2 cursor-pointer whitespace-pre-wrap text-[13px] leading-relaxed text-slate-600 group-open:line-clamp-none">
-                  {m.text}
-                </summary>
-              </details>
-              {(m.task || m.clientSummary) && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {m.task && (
-                    <Badge tone={m.task.done ? "slate" : "brand"} icon={Scale}>
-                      {m.task.done ? "Término cumplido" : `Vence ${formatDue(m.task.dueAt, timeZone)}`}
-                    </Badge>
-                  )}
-                  {m.clientSummary && (
-                    <Badge tone="sky" icon={Eye}>
-                      Explicado al cliente
-                    </Badge>
-                  )}
-                </div>
-              )}
-              {m.clientSummary && (
-                <p className="mt-1.5 rounded-md bg-sky-50 px-2 py-1.5 text-xs leading-relaxed text-sky-900">
-                  {m.clientSummary}
-                </p>
-              )}
-            </li>
+            <MovementRow
+              key={m.id}
+              m={m}
+              caseId={caseId}
+              timeZone={timeZone}
+              canVoid={!m.voidedAt && (isAdmin || m.author.id === currentUserId)}
+              onVoided={(updated) => {
+                setItems((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+                router.refresh();
+              }}
+            />
           ))}
         </ol>
       )}
     </section>
+  );
+}
+
+const VOID_REASON = { min: 5, max: 500 } as const;
+
+/** Un movimiento de la lista, con su anulación (motivo obligatorio) si se registró por error. */
+function MovementRow({
+  m,
+  caseId,
+  timeZone,
+  canVoid,
+  onVoided,
+}: {
+  m: MovementItem;
+  caseId: string;
+  timeZone: string;
+  canVoid: boolean;
+  onVoided: (updated: MovementItem) => void;
+}) {
+  const [voiding, setVoiding] = useState(false);
+  const [reason, setReason] = useState("");
+  const [deleteTask, setDeleteTask] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const voided = Boolean(m.voidedAt);
+  const reasonId = `mv-void-${m.id}`;
+
+  async function confirmVoid(e: FormEvent) {
+    e.preventDefault();
+    const text = clean(reason);
+    if (text.length < VOID_REASON.min) {
+      setError(`Explica en al menos ${VOID_REASON.min} caracteres por qué se anula.`);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const updated = await nestFetch<MovementItem>(`/cases/${caseId}/movements/${m.id}/void`, {
+        method: "POST",
+        body: JSON.stringify({ reason: text, deleteTask: Boolean(m.task && !m.task.done && deleteTask) }),
+      });
+      onVoided(updated);
+      setVoiding(false);
+    } catch (err) {
+      setError(errorMessage(err, "No se pudo anular el movimiento."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <li className={`px-4 py-3 text-sm sm:px-5 ${voided ? "bg-slate-900/[0.02]" : ""}`}>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={`font-medium ${voided ? "text-slate-500 line-through" : "text-slate-900"}`}>{m.label}</span>
+            <span className="text-xs tabular-nums text-slate-500">notificación: {formatYmdShort(m.notifiedOn)}</span>
+            <span aria-hidden className="text-slate-300">·</span>
+            <span className="text-xs text-slate-500">{m.author.name}</span>
+            {voided && (
+              <Badge tone="red" icon={Ban}>
+                Anulado
+              </Badge>
+            )}
+          </div>
+          <details className="group mt-1">
+            <summary
+              className={`line-clamp-2 cursor-pointer whitespace-pre-wrap text-[13px] leading-relaxed group-open:line-clamp-none ${
+                voided ? "text-slate-400" : "text-slate-600"
+              }`}
+            >
+              {m.text}
+            </summary>
+          </details>
+        </div>
+        {canVoid && !voiding && (
+          <button
+            type="button"
+            onClick={() => setVoiding(true)}
+            className="btn-ghost btn-sm -mr-1.5 h-7 shrink-0 px-2 text-xs text-slate-500 hover:text-red-700"
+            aria-label={`Anular ${m.label.toLowerCase()} del ${formatYmdShort(m.notifiedOn)}`}
+            title="Anular: registrado por error"
+          >
+            <Ban className="h-3.5 w-3.5" aria-hidden />
+            Anular
+          </button>
+        )}
+      </div>
+
+      {voided ? (
+        <p className="mt-1.5 text-xs text-slate-500">
+          Anulado{m.voidedBy ? ` por ${m.voidedBy.name}` : ""}: {m.voidReason}
+          {m.clientSummary ? " · El cliente ya no lo ve en su portal." : ""}
+        </p>
+      ) : (
+        <>
+          {(m.task || m.clientSummary) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {m.task && (
+                <Badge tone={m.task.done ? "slate" : "brand"} icon={Scale}>
+                  {m.task.done ? "Término cumplido" : `Vence ${formatDue(m.task.dueAt, timeZone)}`}
+                </Badge>
+              )}
+              {m.clientSummary && (
+                <Badge tone="sky" icon={Eye}>
+                  Explicado al cliente
+                </Badge>
+              )}
+            </div>
+          )}
+          {m.clientSummary && (
+            <p className="mt-1.5 rounded-md bg-sky-50 px-2 py-1.5 text-xs leading-relaxed text-sky-900">{m.clientSummary}</p>
+          )}
+        </>
+      )}
+
+      {voiding && (
+        <form onSubmit={confirmVoid} noValidate className="mt-2 space-y-2 rounded-[10px] border border-red-200 bg-red-50/60 p-3">
+          <label htmlFor={reasonId} className="block text-xs font-medium text-slate-700">
+            ¿Por qué se anula? Queda registrado.
+          </label>
+          <input
+            id={reasonId}
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (error) setError(null);
+            }}
+            maxLength={VOID_REASON.max}
+            placeholder="Ej.: Registrado en el caso equivocado"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${reasonId}-err` : undefined}
+            className={`input ${error ? INVALID_INPUT : ""}`}
+            autoFocus
+          />
+          {m.task && !m.task.done && (
+            <label className="flex items-center gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 accent-brand-600"
+                checked={deleteTask}
+                onChange={(e) => setDeleteTask(e.target.checked)}
+              />
+              Borrar también su término pendiente («{m.task.title}»)
+            </label>
+          )}
+          {m.clientSummary && (
+            <p className="text-[11px] text-slate-600">El cliente dejará de verlo en su portal.</p>
+          )}
+          {error && (
+            <p id={`${reasonId}-err`} className="text-xs text-red-700">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-sm bg-red-600 text-white shadow-[0_1px_2px_rgb(23_21_17/0.2)] hover:bg-red-700"
+            >
+              {loading ? <Spinner className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" aria-hidden />}
+              {loading ? "Anulando…" : "Anular movimiento"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVoiding(false);
+                setError(null);
+              }}
+              disabled={loading}
+              className="btn-secondary btn-sm"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+    </li>
   );
 }

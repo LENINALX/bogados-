@@ -58,12 +58,15 @@ export function StatTile({
   hint,
   tone = "default",
   href,
+  display,
 }: {
   label: string;
   value: number;
   hint?: string;
   tone?: "default" | "critical";
   href?: string;
+  /** Texto a mostrar en lugar del número (p. ej. «92 %» o «—» si no hay datos) */
+  display?: string;
 }) {
   const alert = tone === "critical" && value > 0;
   const body = (
@@ -85,7 +88,7 @@ export function StatTile({
           alert ? "text-red-700" : "text-slate-900"
         }`}
       >
-        {value}
+        {display ?? value}
       </div>
       <div className={`mt-2 min-h-4 text-xs ${alert ? "text-red-700" : "text-slate-500"}`}>
         {hint ?? (alert ? "Requieren atención" : tone === "critical" ? "Todo al día" : "")}

@@ -72,7 +72,7 @@ Sobre una base de expedientes, documentos y comunicación segura entre abogado y
 
 ## Requisitos
 
-- Node.js ≥ 18
+- Node.js ≥ 22 (el mismo que usan el CI y las imágenes Docker)
 - Docker / Docker Compose
 - npm
 
@@ -227,8 +227,9 @@ docker compose exec api sh -c "cd /app && node_modules/.bin/tsx prisma/seed.ts" 
 ### Tests end-to-end
 
 Los flujos Playwright recorren la aplicación real: login con y sin código de email, bloqueo tras cinco
-contraseñas fallidas, registro y verificación de una firma, reserva de cita y solicitud de caso desde
-el portal. Los códigos y enlaces se leen desde Mailpit mediante su API (`http://localhost:8025/api/v1`).
+contraseñas fallidas, registro y verificación de una firma, reserva de cita, solicitud de caso desde
+el portal, registro de una providencia con término (y lo que ve el cliente), anulación de un movimiento
+y cierre de sesión en todos los dispositivos. Los códigos y enlaces se leen desde Mailpit mediante su API (`http://localhost:8025/api/v1`).
 
 En local, con Docker disponible:
 
@@ -241,6 +242,24 @@ npm run test:e2e
 
 La suite usa la firma `firma-demo`; ejecútala solo contra una base de pruebas o desarrollo. El CI
 levanta el perfil completo de Docker Compose, carga el seed y ejecuta estos mismos tests.
+
+## Copias de seguridad
+
+```bash
+npm run db:backup     # backups/bogados-AAAAMMDD-HHMMSS.dump + .uploads.tar.gz (se conservan las 14 últimas)
+```
+
+- Usa el Postgres de Docker Compose. Con `BACKUP_PG_DUMP=local` usa el `pg_dump` de la máquina y la
+  `DATABASE_URL` del `.env`. `BACKUP_DIR` y `BACKUP_KEEP` cambian la carpeta y cuántas se guardan.
+- En un servidor, prográmalo a diario (cron: `0 3 * * * cd /ruta/bogados && npm run db:backup`) y
+  copia la carpeta `backups/` fuera de esa máquina: contiene datos de clientes.
+- Restaurar (sobre una base vacía):
+
+```bash
+docker compose exec -T postgres createdb -U bogados bogados_restaurada
+docker compose exec -T postgres pg_restore -U bogados --no-owner -d bogados_restaurada < backups/bogados-AAAAMMDD-HHMMSS.dump
+tar -xzf backups/bogados-AAAAMMDD-HHMMSS.uploads.tar.gz   # recrea uploads/
+```
 
 ## Diseño (web)
 
@@ -269,6 +288,11 @@ levanta el perfil completo de Docker Compose, carga el seed y ejecuta estos mism
 - Citas: comprobar hueco y reservar van en una transacción `Serializable` (dos reservas simultáneas → una gana, la otra recibe 409). Los recordatorios los envía la propia API cada 30 min (`@nestjs/schedule`), sin endpoint público; se desactivan con `REMINDERS_ENABLED=false`.
 - Enlaces de invitación/recuperación: de un solo uso, con caducidad, y en BD solo se guarda su hash SHA-256. En producción hace falta `SMTP_URL` (sin él no se envían; nunca se escriben en logs).
 - `UPLOAD_DIR` relativo se resuelve desde la raíz del monorepo (misma carpeta para la API y el seed).
+- Detrás de un proxy con HTTPS (nginx, Caddy…), pon `TRUSTED_PROXY=true` en la web y en la API: así los
+  límites por IP y el registro de accesos usan la IP real del visitante y no la del proxy. Sin proxy,
+  déjalo vacío (la cabecera `X-Forwarded-For` la escribiría el propio cliente).
+- «Cerrar sesión en todos los dispositivos» invalida todos los tokens emitidos hasta ese segundo,
+  en la API y en la web.
 
 ## Licencia
 

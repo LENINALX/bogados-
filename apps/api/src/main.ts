@@ -14,6 +14,12 @@ async function bootstrap() {
 
   // Parámetros de la URL planos: «?page[toString]=1» no se convierte en un objeto (daba 500)
   app.getHttpAdapter().getInstance().set('query parser', 'simple');
+  // Detrás de un proxy de confianza (nginx, Caddy…): req.ip es la IP real (último salto de
+  // X-Forwarded-For), no la del proxy. Sin esto, todos los visitantes compartirían el límite por IP.
+  // Sin proxy se deja apagado: esa cabecera la escribiría el propio cliente.
+  if (config.get<string>('TRUSTED_PROXY') === 'true') {
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
 
   app.use(
     helmet({

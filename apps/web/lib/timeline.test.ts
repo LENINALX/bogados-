@@ -59,6 +59,12 @@ describe("toTimelineEvents", () => {
     });
     expect(client[0]).not.toHaveProperty("emailedClient");
     expect(toTimelineEvents(list, "staff")).toHaveLength(2);
+
+    // Anulado después: el cliente deja de verlo; el despacho ve el alta y la anulación
+    const voided = [...list, ev("MOVEMENT_VOIDED", "Auto anulado: caso equivocado", { movementId: "m2" })];
+    voided[1] = { ...voided[1], meta: { ...(voided[1].meta as object), movementId: "m2" } };
+    expect(toTimelineEvents(voided, "client")).toHaveLength(0);
+    expect(types(toTimelineEvents(voided, "staff"))).toContain("MOVEMENT_VOIDED");
   });
 
   it("el staff ve todo salvo notas y mensajes (tienen su propio panel)", () => {

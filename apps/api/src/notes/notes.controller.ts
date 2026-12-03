@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { NotesService } from './notes.service';
@@ -31,5 +31,16 @@ export class NotesController {
     @CurrentUser() user: JwtPayloadUser,
   ) {
     return this.notes.create(caseId, dto, user);
+  }
+
+  @Delete(':id')
+  @Roles(Role.ADMIN, Role.ABOGADO)
+  @ApiOperation({ summary: 'Borrar una nota (autor o admin)' })
+  remove(
+    @Param('caseId', ParseIdPipe) caseId: string,
+    @Param('id', ParseIdPipe) id: string,
+    @CurrentUser() user: JwtPayloadUser,
+  ) {
+    return this.notes.remove(caseId, id, user);
   }
 }

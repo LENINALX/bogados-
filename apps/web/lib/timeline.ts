@@ -6,6 +6,8 @@ export type TimelineNote = {
   id: string;
   createdAt: string;
   author: string;
+  /** Solo despacho: para saber si quien mira puede borrarla */
+  authorId?: string;
   body: string;
   isInternal: boolean;
   /** Solo despacho: se avisó al cliente por email al publicarla. */
@@ -101,11 +103,16 @@ export function toTimelineEvents(
   events: EventWithActor[],
   audience: "staff" | "client",
 ): TimelineEvent[] {
+  // Movimientos anulados (registrados por error): el cliente deja de verlos
+  const voided = new Set(
+    events.filter((e) => e.type === "MOVEMENT_VOIDED").map((e) => meta(e).movementId as string),
+  );
   return events
     .filter((e) => e.type !== "NOTE_ADDED" && e.type !== "MESSAGE_SENT")
     .filter((e) => {
       if (audience === "staff") return true;
       if (!CLIENT_VISIBLE.has(e.type)) return false;
+      if (e.type === "MOVEMENT_ADDED" && voided.has(meta(e).movementId as string)) return false;
       // Documentos y movimientos: solo los que el despacho compartió con el cliente
       if (e.type === "DOC_UPLOADED" || e.type === "MOVEMENT_ADDED") return meta(e).sharedWithClient === true;
       return true;
@@ -136,7 +143,7 @@ export function emailedNoteIds(events: ActivityEvent[]): Set<string> {
 }
 
 export function toTimelineNotes(
-  notes: { id: string; createdAt: Date; body: string; isInternal: boolean; author: { name: string } }[],
+  notes: { id: string; createdAt: Date; body: string; isInternal: boolean; authorId?: string; author: { name: string } }[],
   /** Solo para el despacho: el cliente no necesita saber por qué canal se le avisó. */
   emailed?: Set<string>,
 ): TimelineNote[] {
@@ -145,6 +152,8 @@ export function toTimelineNotes(
     id: n.id,
     createdAt: n.createdAt.toISOString(),
     author: n.author.name,
+    // El cliente no necesita el id interno del autor
+    ...(emailed && n.authorId ? { authorId: n.authorId } : {}),
     body: n.body,
     isInternal: n.isInternal,
     ...(emailed?.has(n.id) ? { emailedClient: true } : {}),

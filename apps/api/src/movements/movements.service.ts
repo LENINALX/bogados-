@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayloadUser } from '../common/decorators/current-user.decorator';
@@ -10,9 +10,15 @@ import { ClientUpdatesService } from '../notifications/client-updates.service';
 import { formatLongYmd } from '../notifications/client-update-emails';
 import { TermsService } from '../terms/terms.service';
 import { localYmd } from '../appointments/time';
-import { CreateMovementDto, MOVEMENT_KIND_LABELS, MovementKind } from './dto/movement.dto';
+import { CreateMovementDto, MOVEMENT_KIND_LABELS, MovementKind, VoidMovementDto } from './dto/movement.dto';
 
 const ymdOf = (d: Date) => d.toISOString().slice(0, 10);
+const STAFF_INCLUDE = {
+  author: { select: { id: true, name: true } },
+  voidedBy: { select: { id: true, name: true } },
+  task: { select: { id: true, title: true, dueAt: true, done: true, termDays: true } },
+} as const;
+
 /** «Providencia notificada», «Auto notificado» */
 const FEMININE = new Set<string>(['providencia', 'sentencia', 'razon']);
 
@@ -42,7 +48,7 @@ export class MovementsService {
     if (!isStaff(user.role)) {
       // El cliente solo ve lo que su abogado decidió contarle, y nunca el texto procesal
       const items = await this.prisma.processMovement.findMany({
-        where: { tenantId: user.tenantId, caseId: c.id, clientSummary: { not: null } },
+        where: { tenantId: user.tenantId, caseId: c.id, clientSummary: { not: null }, voidedAt: null },
         select: { id: true, kind: true, notifiedOn: true, clientSummary: true, createdAt: true },
         orderBy,
       });
@@ -50,10 +56,7 @@ export class MovementsService {
     }
     const items = await this.prisma.processMovement.findMany({
       where: { tenantId: user.tenantId, caseId: c.id },
-      include: {
-        author: { select: { id: true, name: true } },
-        task: { select: { id: true, title: true, dueAt: true, done: true, termDays: true } },
-      },
+      include: STAFF_INCLUDE,
       orderBy,
     });
     return items.map((m) => ({ ...m, notifiedOn: ymdOf(m.notifiedOn), label: movementLabel(m.kind) }));
@@ -116,10 +119,7 @@ export class MovementsService {
           clientSummary: summary,
           taskId: task?.id ?? null,
         },
-        include: {
-          author: { select: { id: true, name: true } },
-          task: { select: { id: true, title: true, dueAt: true, done: true, termDays: true } },
-        },
+        include: STAFF_INCLUDE,
       });
 
       await this.activity.log(
@@ -160,5 +160,49 @@ export class MovementsService {
       await this.clientUpdates.email(c.id, { kind: 'movement', label, notifiedOn: dto.notifiedOn, summary });
     }
     return { ...movement, notifiedOn: dto.notifiedOn, label };
+  }
+
+  /**
+   * Anular un movimiento registrado por error (caso equivocado, fecha mal puesta…): no se borra,
+   * queda en el despacho con su motivo y deja de verse en el portal del cliente. Puede hacerlo
+   * quien lo registró o un administrador.
+   */
+  async void(caseId: string, id: string, dto: VoidMovementDto, user: JwtPayloadUser) {
+    if (!isStaff(user.role)) throw new ForbiddenException('Solo el despacho anula movimientos');
+    const c = await getAccessibleCase(this.prisma, caseId, user);
+    const m = await this.prisma.processMovement.findFirst({
+      where: { id, caseId: c.id, tenantId: user.tenantId },
+      include: { task: { select: { id: true, done: true } } },
+    });
+    if (!m) throw new NotFoundException('Movimiento no encontrado');
+    if (m.authorId !== user.id && user.role !== Role.ADMIN) {
+      throw new ForbiddenException('Solo quien registró el movimiento o un administrador puede anularlo');
+    }
+    if (m.voidedAt) throw new ConflictException('Este movimiento ya está anulado');
+
+    const removeTask = Boolean(dto.deleteTask && m.task && !m.task.done);
+    const label = movementLabel(m.kind);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Solo si nadie lo anuló entre medias (dos clics, dos pestañas)
+      const { count } = await tx.processMovement.updateMany({
+        where: { id: m.id, voidedAt: null },
+        data: { voidedAt: new Date(), voidedById: user.id, voidReason: dto.reason },
+      });
+      if (count === 0) throw new ConflictException('Este movimiento ya está anulado');
+      if (removeTask && m.task) await tx.caseTask.delete({ where: { id: m.task.id } });
+      await this.activity.log(
+        {
+          tenantId: user.tenantId,
+          caseId: c.id,
+          actorId: user.id,
+          type: 'MOVEMENT_VOIDED',
+          summary: `${label} del ${formatLongYmd(ymdOf(m.notifiedOn))} anulado: ${dto.reason}`,
+          meta: { movementId: m.id, reason: dto.reason, ...(removeTask ? { taskDeleted: true } : {}) },
+        },
+        tx,
+      );
+      return tx.processMovement.findUniqueOrThrow({ where: { id: m.id }, include: STAFF_INCLUDE });
+    });
+    return { ...updated, notifiedOn: ymdOf(updated.notifiedOn), label };
   }
 }

@@ -15,6 +15,9 @@ out/
 .env.*.local
 !.env.example
 
+# copias de seguridad (npm run db:backup)
+backups/
+
 # uploads (local storage)
 uploads/*
 !uploads/.gitkeep

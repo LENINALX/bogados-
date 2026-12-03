@@ -68,6 +68,7 @@ export default async function CaseDetailPage(props: Props) {
       movements: {
         include: {
           author: { select: { id: true, name: true } },
+          voidedBy: { select: { id: true, name: true } },
           task: { select: { id: true, title: true, dueAt: true, done: true, termDays: true } },
         },
         orderBy: [{ notifiedOn: "desc" }, { createdAt: "desc" }],
@@ -195,6 +196,8 @@ export default async function CaseDetailPage(props: Props) {
               defaultAssigneeId={c.lawyerId ?? userId}
               clientName={c.client?.name ?? null}
               canManageHolidays={role === "ADMIN"}
+              currentUserId={userId}
+              isAdmin={role === "ADMIN"}
               initial={c.movements.map((m) => ({
                 id: m.id,
                 kind: m.kind,
@@ -205,10 +208,20 @@ export default async function CaseDetailPage(props: Props) {
                 createdAt: m.createdAt.toISOString(),
                 author: m.author,
                 task: m.task ? { ...m.task, dueAt: m.task.dueAt.toISOString() } : null,
+                voidedAt: m.voidedAt?.toISOString() ?? null,
+                voidReason: m.voidReason,
+                voidedBy: m.voidedBy,
               }))}
             />
             <CaseNoteForm caseId={c.id} clientName={c.client?.name ?? null} />
-            <CaseTimeline title="Notas y actividad" items={timeline} timeZone={timeZone} />
+            <CaseTimeline
+              title="Notas y actividad"
+              items={timeline}
+              timeZone={timeZone}
+              caseId={c.id}
+              currentUserId={userId}
+              isAdmin={role === "ADMIN"}
+            />
           </div>
           <div className="space-y-6">
             <CaseTasks

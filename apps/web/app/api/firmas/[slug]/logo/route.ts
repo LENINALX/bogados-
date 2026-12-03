@@ -10,11 +10,19 @@ const NEST_API_URL = (process.env.NEST_API_URL || process.env.NEXT_PUBLIC_API_UR
 const SLUG = /^[a-z0-9-]{1,60}$/;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
-export async function GET(_req: Request, context: { params: Promise<{ slug: string }> }) {
+export async function GET(req: Request, context: { params: Promise<{ slug: string }> }) {
   const slug = (await context.params).slug.toLowerCase();
   if (!SLUG.test(slug)) return new Response(null, { status: 404 });
 
-  const res = await fetch(`${NEST_API_URL}/tenants/public/${slug}/logo`, { cache: "no-store" }).catch(() => null);
+  // La API limita por IP: se le pasa la del visitante (como la pasarela /api/nest) para que
+  // todos los visitantes no cuenten como la IP de este servidor
+  const headers = new Headers();
+  const forwarded =
+    process.env.TRUSTED_PROXY === "true" ? req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() : undefined;
+  if (forwarded) headers.set("x-client-ip", forwarded);
+  if (process.env.CLIENT_FORWARD_SECRET) headers.set("x-client-forward-secret", process.env.CLIENT_FORWARD_SECRET);
+
+  const res = await fetch(`${NEST_API_URL}/tenants/public/${slug}/logo`, { headers, cache: "no-store" }).catch(() => null);
   const type = res?.headers.get("content-type")?.split(";")[0] ?? "";
   if (!res?.ok || !IMAGE_TYPES.has(type)) return new Response(null, { status: res?.status === 429 ? 429 : 404 });
 

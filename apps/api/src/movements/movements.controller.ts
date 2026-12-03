@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { MovementsService } from './movements.service';
-import { CreateMovementDto } from './dto/movement.dto';
+import { CreateMovementDto, VoidMovementDto } from './dto/movement.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -31,5 +31,18 @@ export class MovementsController {
     @CurrentUser() user: JwtPayloadUser,
   ) {
     return this.movements.create(caseId, dto, user);
+  }
+
+  @Post(':id/void')
+  @HttpCode(200)
+  @Roles(Role.ADMIN, Role.ABOGADO)
+  @ApiOperation({ summary: 'Anular un movimiento registrado por error (autor o admin); deja de verlo el cliente' })
+  void(
+    @Param('caseId', ParseIdPipe) caseId: string,
+    @Param('id', ParseIdPipe) id: string,
+    @Body() dto: VoidMovementDto,
+    @CurrentUser() user: JwtPayloadUser,
+  ) {
+    return this.movements.void(caseId, id, dto, user);
   }
 }

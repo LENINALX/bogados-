@@ -70,3 +70,18 @@ export class CreateMovementDto {
   @IsBoolean({ message: 'notifyClient debe ser true o false' })
   notifyClient?: boolean;
 }
+
+export const VOID_REASON_MIN = 5;
+export const VOID_REASON_MAX = 500;
+
+export class VoidMovementDto {
+  @ApiProperty({ minLength: VOID_REASON_MIN, maxLength: VOID_REASON_MAX, example: 'Registrado en el caso equivocado' })
+  @TextField({ label: 'Motivo', min: VOID_REASON_MIN, max: VOID_REASON_MAX })
+  reason!: string;
+
+  @ApiPropertyOptional({ default: false, description: 'Borrar también su término, si sigue pendiente' })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean({ message: 'deleteTask debe ser true o false' })
+  deleteTask?: boolean;
+}

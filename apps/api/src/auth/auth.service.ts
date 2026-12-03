@@ -242,11 +242,13 @@ export class AuthService {
 
   /**
    * «Cerrar sesión en todos los dispositivos» (p. ej. un móvil perdido) sin cambiar la contraseña:
-   * todos los JWT emitidos hasta ahora dejan de valer, también en la web. El de esta petición se
-   * revoca además por su jti, por si otro se emitió en el mismo segundo.
+   * todos los JWT emitidos hasta ahora dejan de valer, también en la web. El `iat` del JWT va en
+   * segundos: se redondea al segundo siguiente para que tampoco valga una sesión abierta en otro
+   * dispositivo en este mismo segundo. El de esta petición se revoca además por su jti.
    */
   async logoutAll(actor: JwtPayloadUser) {
-    await this.prisma.user.update({ where: { id: actor.id }, data: { sessionsRevokedAt: new Date() } });
+    const revokedAt = new Date(Math.ceil(Date.now() / 1000) * 1000);
+    await this.prisma.user.update({ where: { id: actor.id }, data: { sessionsRevokedAt: revokedAt } });
     await this.logout(actor);
     return { ok: true };
   }

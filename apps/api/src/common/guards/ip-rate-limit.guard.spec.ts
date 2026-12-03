@@ -1,9 +1,9 @@
 import { ExecutionContext, HttpException } from '@nestjs/common';
 import { IpRateLimit } from './ip-rate-limit.guard';
 
-function ctx(ip: string, setHeader = jest.fn()) {
+function ctx(ip: string, setHeader = jest.fn(), headers: Record<string, string> = {}) {
   return {
-    switchToHttp: () => ({ getRequest: () => ({ ip }), getResponse: () => ({ setHeader }) }),
+    switchToHttp: () => ({ getRequest: () => ({ ip, headers }), getResponse: () => ({ setHeader }) }),
   } as unknown as ExecutionContext;
 }
 
@@ -39,5 +39,26 @@ describe('IpRateLimit', () => {
     expect(() => guard.canActivate(ctx('1.1.1.1'))).toThrow(HttpException);
     jest.advanceTimersByTime(1_001);
     expect(guard.canActivate(ctx('1.1.1.1'))).toBe(true);
+  });
+
+  describe('peticiones reenviadas por el servidor de Next', () => {
+    const OLD = process.env.CLIENT_FORWARD_SECRET;
+    beforeEach(() => (process.env.CLIENT_FORWARD_SECRET = 'secreto-de-prueba'));
+    afterEach(() => (process.env.CLIENT_FORWARD_SECRET = OLD));
+
+    it('cuenta por la IP del visitante, no por la del servidor web', () => {
+      const guard = new (IpRateLimit(1, 60_000))();
+      const via = (client: string) => ctx('10.0.0.5', jest.fn(), { 'x-client-ip': client, 'x-client-forward-secret': 'secreto-de-prueba' });
+      expect(guard.canActivate(via('1.1.1.1'))).toBe(true);
+      expect(guard.canActivate(via('2.2.2.2'))).toBe(true);
+      expect(() => guard.canActivate(via('1.1.1.1'))).toThrow(HttpException);
+    });
+
+    it('sin el secreto no se cree la IP reenviada (no sirve para saltarse el límite)', () => {
+      const guard = new (IpRateLimit(1, 60_000))();
+      const fake = (client: string) => ctx('3.3.3.3', jest.fn(), { 'x-client-ip': client, 'x-client-forward-secret': 'otro' });
+      expect(guard.canActivate(fake('1.1.1.1'))).toBe(true);
+      expect(() => guard.canActivate(fake('2.2.2.2'))).toThrow(HttpException);
+    });
   });
 });

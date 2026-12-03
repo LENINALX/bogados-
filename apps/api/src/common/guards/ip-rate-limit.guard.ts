@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable, mixin, Type } from '@nestjs/common';
+import { readClientMeta } from '../../auth/client-meta';
 
 type Bucket = { count: number; resetAt: number };
 
@@ -14,9 +15,13 @@ export function IpRateLimit(limit: number, windowMs: number): Type<CanActivate> 
     private lastSweep = 0;
 
     canActivate(context: ExecutionContext): boolean {
-      const req = context.switchToHttp().getRequest<{ ip?: string; socket?: { remoteAddress?: string } }>();
+      const req = context
+        .switchToHttp()
+        .getRequest<{ ip?: string; headers?: Record<string, unknown>; socket?: { remoteAddress?: string } }>();
       const res = context.switchToHttp().getResponse<{ setHeader?: (k: string, v: string) => void }>();
-      const ip = req.ip ?? req.socket?.remoteAddress ?? 'desconocida';
+      // La IP del visitante (la que reenvía el servidor de Next con su secreto, o la de la conexión
+      // tras el proxy de confianza): si no, todas las peticiones de la web contarían como una sola IP
+      const ip = readClientMeta(req).ip ?? req.socket?.remoteAddress ?? 'desconocida';
       const now = Date.now();
       this.sweep(now);
 

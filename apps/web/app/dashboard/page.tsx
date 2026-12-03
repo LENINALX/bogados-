@@ -27,6 +27,7 @@ import {
   StatTile,
 } from "@/components/DashboardCharts";
 import { recentMonths } from "@/lib/stats";
+import { firstCompletions, formatRate, perProcess, termCompliance } from "@/lib/pilot-metrics";
 import { CASES_LIST_ID } from "@/lib/nav";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { ExportButtons } from "@/components/ExportButtons";
@@ -214,6 +215,39 @@ export default async function DashboardPage({
     }
   }
 
+  // Indicadores del piloto: ¿se usa el núcleo (movimientos, términos, avisos)? Mismo alcance por rol que el resto
+  const caseScope: Prisma.CaseWhereInput = isAdmin ? {} : { lawyerId: userId };
+  const since30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const [movements30, watchedProcesses, termTasks, notices30] = await Promise.all([
+    prisma.processMovement.count({
+      where: { tenantId, voidedAt: null, createdAt: { gte: since30 }, case: caseScope },
+    }),
+    prisma.case.count({ where: { ...scope, processNumber: { not: null }, status: { in: [...ACTIVE_STATUSES] } } }),
+    prisma.caseTask.findMany({
+      where: { tenantId, termDays: { not: null }, case: caseScope },
+      select: { id: true, caseId: true, dueAt: true, done: true },
+    }),
+    prisma.activityEvent.count({
+      where: {
+        tenantId,
+        createdAt: { gte: since30 },
+        type: { in: ["NOTE_ADDED", "STATUS_CHANGED", "MOVEMENT_ADDED"] },
+        meta: { path: ["emailedClient"], equals: true },
+        case: caseScope,
+      },
+    }),
+  ]);
+  // Cuándo se cumplió cada término: su evento TASK_COMPLETED (se buscan solo en los casos de esos términos)
+  const doneTermCases = [...new Set(termTasks.filter((t) => t.done).map((t) => t.caseId))];
+  const completionEvents = doneTermCases.length
+    ? await prisma.activityEvent.findMany({
+        where: { tenantId, type: "TASK_COMPLETED", caseId: { in: doneTermCases } },
+        select: { createdAt: true, meta: true },
+      })
+    : [];
+  const compliance = termCompliance(termTasks, firstCompletions(completionEvents), now);
+  const closedTerms = compliance.onTime + compliance.late + compliance.missed;
+
   let lawyerRows: LawyerLoadRow[] = [];
   if (isAdmin) {
     const [staff, load, overdueByAssignee, appointmentGroups, appointmentLawyers] = await Promise.all([
@@ -363,6 +397,40 @@ export default async function DashboardPage({
           <StatTile label="Tareas vencidas" value={overdueTasks} tone="critical" href="/tareas?f=vencidas" />
           <StatTile label="Documentos" value={documents} hint="En todos los casos" />
         </div>
+
+        <section aria-labelledby="pilot-title" className="mb-10">
+          <div className="mb-4">
+            <SectionTitle id="pilot-title">Seguimiento de los procesos</SectionTitle>
+            <p className="mt-1 text-sm text-slate-500">
+              {isAdmin ? "En la firma" : "En tus casos"}: movimientos registrados, términos cumplidos y avisos al cliente
+              (últimos 30 días).
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            <StatTile label="Procesos vigilados" value={watchedProcesses} hint="Casos activos con nº de proceso" />
+            <StatTile label="Movimientos registrados" value={movements30} hint="Providencias, autos… en 30 días" />
+            <StatTile
+              label="Términos a tiempo"
+              // Se muestra el porcentaje; el valor decide la alerta (términos vencidos sin cumplir)
+              value={compliance.missed}
+              display={formatRate(compliance.rate)}
+              tone="critical"
+              hint={
+                closedTerms === 0
+                  ? compliance.pending > 0
+                    ? `${compliance.pending} en plazo; ninguno vencido aún`
+                    : "Sin términos registrados"
+                  : `${compliance.onTime} de ${closedTerms}${compliance.missed > 0 ? ` · ${compliance.missed} vencidos sin cumplir` : ""}`
+              }
+              href={compliance.missed > 0 ? "/tareas?f=vencidas" : undefined}
+            />
+            <StatTile
+              label="Avisos al cliente"
+              value={notices30}
+              hint={watchedProcesses > 0 ? `Por email en 30 días · ${perProcess(notices30, watchedProcesses)} por proceso` : "Por email en 30 días"}
+            />
+          </div>
+        </section>
 
         {isAdmin && (
           <section aria-labelledby="office-statistics-title" className="mb-10">

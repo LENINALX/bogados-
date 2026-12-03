@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { MovementsService } from './movements.service';
 import { JwtPayloadUser } from '../common/decorators/current-user.decorator';
@@ -9,8 +9,14 @@ describe('MovementsService', () => {
     case: { findFirst: jest.Mock };
     tenant: { findUniqueOrThrow: jest.Mock };
     user: { findFirst: jest.Mock };
-    caseTask: { create: jest.Mock };
-    processMovement: { create: jest.Mock; findMany: jest.Mock };
+    caseTask: { create: jest.Mock; delete: jest.Mock };
+    processMovement: {
+      create: jest.Mock;
+      findMany: jest.Mock;
+      findFirst: jest.Mock;
+      updateMany: jest.Mock;
+      findUniqueOrThrow: jest.Mock;
+    };
     $transaction: jest.Mock;
   };
   let terms: { deadline: jest.Mock };
@@ -37,10 +43,13 @@ describe('MovementsService', () => {
       },
       tenant: { findUniqueOrThrow: jest.fn().mockResolvedValue({ timezone: 'America/Guayaquil' }) },
       user: { findFirst: jest.fn().mockResolvedValue({ id: 'law1' }) },
-      caseTask: { create: jest.fn(async ({ data }) => ({ id: 'task1', ...data })) },
+      caseTask: { create: jest.fn(async ({ data }) => ({ id: 'task1', ...data })), delete: jest.fn() },
       processMovement: {
         create: jest.fn(async ({ data }) => ({ id: 'm1', ...data, author: { id: 'law1', name: 'Lawyer' }, task: null })),
         findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn(async () => ({ id: 'm1', kind: 'auto', notifiedOn: new Date('2026-11-12T00:00:00Z') })),
       },
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
     };
@@ -137,9 +146,99 @@ describe('MovementsService', () => {
     prisma.case.findFirst.mockResolvedValue({ id: 'c1', tenantId: 't1', title: 'X', lawyerId: 'law1', clientId: 'cli1' });
     await service.list('c1', { ...lawyer, id: 'cli1', role: Role.CLIENTE });
     const args = prisma.processMovement.findMany.mock.calls[0][0];
-    expect(args.where).toMatchObject({ clientSummary: { not: null } });
+    expect(args.where).toMatchObject({ clientSummary: { not: null }, voidedAt: null });
     expect(args.select).not.toHaveProperty('text');
     expect(args.select).not.toHaveProperty('author');
+  });
+});
+
+describe('MovementsService.void (anular)', () => {
+  const lawyer: JwtPayloadUser = { id: 'law1', email: 'a@b.ec', role: Role.ABOGADO, tenantId: 't1', name: 'L' };
+  let prisma: {
+    case: { findFirst: jest.Mock };
+    processMovement: { findFirst: jest.Mock; updateMany: jest.Mock; findUniqueOrThrow: jest.Mock };
+    caseTask: { delete: jest.Mock };
+    $transaction: jest.Mock;
+  };
+  let activity: { log: jest.Mock };
+  let service: MovementsService;
+  const movement = (over: Record<string, unknown> = {}) => ({
+    id: 'm1',
+    caseId: 'c1',
+    authorId: 'law1',
+    kind: 'auto',
+    notifiedOn: new Date('2026-11-12T00:00:00Z'),
+    voidedAt: null,
+    task: { id: 'task1', done: false },
+    ...over,
+  });
+
+  beforeEach(() => {
+    prisma = {
+      case: { findFirst: jest.fn().mockResolvedValue({ id: 'c1', tenantId: 't1', title: 'X', lawyerId: 'law1', clientId: 'cli1' }) },
+      processMovement: {
+        findFirst: jest.fn().mockResolvedValue(movement()),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue(movement({ voidedAt: new Date() })),
+      },
+      caseTask: { delete: jest.fn() },
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    };
+    activity = { log: jest.fn() };
+    service = new MovementsService(prisma as never, {} as never, activity as never, {} as never, {} as never);
+  });
+
+  it('el autor lo anula con motivo; queda en la actividad', async () => {
+    await service.void('c1', 'm1', { reason: 'Caso equivocado' }, lawyer);
+    expect(prisma.processMovement.updateMany).toHaveBeenCalledWith({
+      where: { id: 'm1', voidedAt: null },
+      data: expect.objectContaining({ voidedById: 'law1', voidReason: 'Caso equivocado' }),
+    });
+    expect(activity.log.mock.calls[0][0]).toMatchObject({
+      type: 'MOVEMENT_VOIDED',
+      summary: 'Auto del 12 de noviembre de 2026 anulado: Caso equivocado',
+      meta: { movementId: 'm1' },
+    });
+    expect(prisma.caseTask.delete).not.toHaveBeenCalled();
+  });
+
+  it('con deleteTask borra el término pendiente, pero no uno ya cumplido', async () => {
+    await service.void('c1', 'm1', { reason: 'Caso equivocado', deleteTask: true }, lawyer);
+    expect(prisma.caseTask.delete).toHaveBeenCalledWith({ where: { id: 'task1' } });
+
+    prisma.caseTask.delete.mockClear();
+    prisma.processMovement.findFirst.mockResolvedValue(movement({ task: { id: 'task1', done: true } }));
+    await service.void('c1', 'm1', { reason: 'Caso equivocado', deleteTask: true }, lawyer);
+    expect(prisma.caseTask.delete).not.toHaveBeenCalled();
+  });
+
+  it('otro abogado no puede anular un movimiento ajeno; un admin sí', async () => {
+    prisma.processMovement.findFirst.mockResolvedValue(movement({ authorId: 'otro' }));
+    await expect(service.void('c1', 'm1', { reason: 'Caso equivocado' }, lawyer)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.void('c1', 'm1', { reason: 'Caso equivocado' }, { ...lawyer, id: 'adm', role: Role.ADMIN }),
+    ).resolves.toBeDefined();
+  });
+
+  it('ya anulado (o anulado a la vez en otra pestaña) → 409', async () => {
+    prisma.processMovement.findFirst.mockResolvedValue(movement({ voidedAt: new Date() }));
+    await expect(service.void('c1', 'm1', { reason: 'Caso equivocado' }, lawyer)).rejects.toBeInstanceOf(ConflictException);
+    prisma.processMovement.findFirst.mockResolvedValue(movement());
+    prisma.processMovement.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.void('c1', 'm1', { reason: 'Caso equivocado' }, lawyer)).rejects.toBeInstanceOf(ConflictException);
+    expect(activity.log).not.toHaveBeenCalled();
+  });
+
+  it('un movimiento de otro caso o firma → 404', async () => {
+    prisma.processMovement.findFirst.mockResolvedValue(null);
+    await expect(service.void('c1', 'mX', { reason: 'Caso equivocado' }, lawyer)).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.processMovement.findFirst.mock.calls[0][0].where).toMatchObject({ id: 'mX', caseId: 'c1', tenantId: 't1' });
+  });
+
+  it('el cliente no puede anular', async () => {
+    await expect(
+      service.void('c1', 'm1', { reason: 'Caso equivocado' }, { ...lawyer, role: Role.CLIENTE }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
 

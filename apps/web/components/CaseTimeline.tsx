@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { nestFetch } from "@/lib/nest-api";
 import {
   Ban,
   BadgeCheck,
@@ -18,6 +20,7 @@ import {
   Mail,
   MessageSquareText,
   Repeat2,
+  Trash2,
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -52,6 +55,9 @@ const EVENT_STYLE: Record<string, Marker> = {
   APPOINTMENT_CONFIRMED: { icon: CalendarCheck, tone: TONE.emerald, label: "Cita confirmada" },
   APPOINTMENT_CANCELLED: { icon: Ban, tone: TONE.red, label: "Cita cancelada" },
   APPOINTMENT_COMPLETED: { icon: CheckCircle2, tone: TONE.brand, label: "Cita completada" },
+  MOVEMENT_ADDED: { icon: Gavel, tone: TONE.brand, label: "Movimiento del proceso" },
+  MOVEMENT_VOIDED: { icon: Ban, tone: TONE.slate, label: "Movimiento anulado" },
+  NOTE_DELETED: { icon: Trash2, tone: TONE.slate, label: "Nota borrada" },
 };
 const DEFAULT_EVENT: Marker = { icon: Circle, tone: TONE.slate, label: "Evento" };
 const NOTE_INTERNAL: Marker = { icon: Lock, tone: TONE.amber, label: "Nota interna" };
@@ -95,9 +101,16 @@ export function CaseTimeline({
   showFilters = true,
   audience = "staff",
   timeZone = "America/Guayaquil",
+  caseId,
+  currentUserId,
+  isAdmin = false,
 }: {
   title?: string;
   items: TimelineItem[];
+  /** Despacho: con caseId y currentUserId, el autor (o un admin) puede borrar sus notas */
+  caseId?: string;
+  currentUserId?: string;
+  isAdmin?: boolean;
   showFilters?: boolean;
   /** En el portal no se muestra la etiqueta de visibilidad (todas son públicas). */
   audience?: "staff" | "client";
@@ -105,6 +118,29 @@ export function CaseTimeline({
   timeZone?: string;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const canDelete = (authorId?: string) =>
+    audience === "staff" && Boolean(caseId) && Boolean(authorId) && (isAdmin || authorId === currentUserId);
+
+  async function deleteNote(id: string, isInternal: boolean) {
+    const warning = isInternal
+      ? "¿Borrar esta nota interna?"
+      : "¿Borrar esta nota? El cliente dejará de verla en su portal.";
+    if (!confirm(warning)) return;
+    setDeleting(id);
+    setDeleteError(null);
+    try {
+      await nestFetch(`/cases/${caseId}/notes/${id}`, { method: "DELETE" });
+      router.refresh();
+    } catch {
+      setDeleteError("No se pudo borrar la nota. Inténtalo de nuevo.");
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   const sorted = useMemo(
     () =>
@@ -155,6 +191,11 @@ export function CaseTimeline({
         )}
       </div>
 
+      {deleteError && (
+        <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-800 sm:px-5">
+          {deleteError}
+        </p>
+      )}
       <div className="max-h-[34rem] overflow-y-auto px-4 py-5 sm:px-5">
         {sorted.length === 0 ? (
           <EmptyState
@@ -187,6 +228,18 @@ export function CaseTimeline({
                       <time dateTime={item.createdAt} className="ml-auto tabular-nums">
                         {date}
                       </time>
+                      {canDelete(item.authorId) && (
+                        <button
+                          type="button"
+                          onClick={() => deleteNote(item.id, item.isInternal)}
+                          disabled={deleting === item.id}
+                          className="btn-ghost btn-sm -my-1 -mr-1.5 h-7 w-7 p-0 text-slate-400 hover:text-red-700"
+                          aria-label={`Borrar la nota de ${item.author} del ${date}`}
+                          title="Borrar nota"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      )}
                     </div>
                     <p className="mt-1.5 whitespace-pre-wrap rounded-[10px] border border-slate-900/[0.06] bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-800">
                       {item.body}

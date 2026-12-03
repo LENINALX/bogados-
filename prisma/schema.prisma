@@ -111,6 +111,7 @@ model User {
   appointmentsAsLawyer Appointment[]    @relation("AppointmentLawyer")
   appointmentsAsClient Appointment[]    @relation("AppointmentClient")
   movementsAuthored    ProcessMovement[] @relation("MovementAuthor")
+  movementsVoided      ProcessMovement[] @relation("MovementVoider")
 
   @@unique([tenantId, email])
   @@index([tenantId, role])
@@ -276,11 +277,16 @@ model ProcessMovement {
   /// Término abierto por este movimiento
   taskId        String?  @unique
   createdAt     DateTime @default(now())
+  /// Anulado por error de registro: deja de verse en el portal; queda en el despacho con su motivo
+  voidedAt      DateTime?
+  voidedById    String?
+  voidReason    String?
 
-  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  case   Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
-  author User      @relation("MovementAuthor", fields: [authorId], references: [id])
-  task   CaseTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  case     Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  author   User      @relation("MovementAuthor", fields: [authorId], references: [id])
+  voidedBy User?     @relation("MovementVoider", fields: [voidedById], references: [id])
+  task     CaseTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, caseId, notifiedOn])
 }

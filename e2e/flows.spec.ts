@@ -12,6 +12,7 @@ const password = "demo1234";
 let tenantId: string;
 let adminId: string;
 let clientId: string;
+let caseId: string;
 // Firmas creadas por el test de registro: se borran al final para no dejar datos en la base
 const registeredSlugs: string[] = [];
 
@@ -118,6 +119,18 @@ test.describe("flujos E2E de Bogados", () => {
     ]);
     adminId = admin.id;
     clientId = client.id;
+    // Caso propio del test (se borra en afterAll con los demás casos del cliente E2E)
+    const kase = await prisma.case.create({
+      data: {
+        tenantId,
+        title: `Caso E2E ${suffix.slice(0, 8)}`,
+        clientId,
+        lawyerId: adminId,
+        status: "abierto",
+        processNumber: "09332-2026-00001",
+      },
+    });
+    caseId = kase.id;
 
     await setAdminTwoFactor(false);
     await prisma.appointment.deleteMany({
@@ -260,5 +273,81 @@ test.describe("flujos E2E de Bogados", () => {
       select: { id: true },
     });
     expect(created).not.toBeNull();
+  });
+
+  test("registra una providencia con término y el cliente ve solo la explicación", async ({ page, browser }) => {
+    await setAdminTwoFactor(false); // borra los intentos fallidos del test de bloqueo
+    const summary = `El juez pidió aclarar la demanda; lo haremos esta semana. ${randomUUID().slice(0, 6)}`;
+    await login(page, adminEmail, "/dashboard");
+    await page.goto(`/casos/${caseId}`);
+    const mv = page.getByRole("region", { name: "Movimientos del proceso" });
+    await mv.getByRole("button", { name: "Registrar movimiento" }).click();
+    await mv
+      .getByLabel("Texto de la providencia")
+      .fill("PROVIDENCIA. Agréguese el escrito. Se concede a la parte actora el término de tres (3) días para que aclare la demanda.");
+    // El término se detecta en el texto y se propone solo
+    await expect(mv.getByText("Encontrado en el texto: 3 días")).toBeVisible();
+    await expect(mv.getByLabel("Días hábiles")).toHaveValue("3");
+    await mv.getByLabel("Qué hay que hacer").fill("Aclarar la demanda");
+    await mv.getByLabel(/^Explicárselo a/).check();
+    await mv.getByLabel("Explicación para el cliente").fill(summary);
+    await mv.getByLabel("Avisarle también por email").uncheck();
+    await mv.getByRole("button", { name: "Registrar y crear el término" }).click();
+
+    await expect
+      .poll(() => prisma.processMovement.count({ where: { caseId, clientSummary: summary, taskId: { not: null } } }))
+      .toBe(1);
+    await expect(mv.getByRole("button", { name: /^Anular providencia del/ })).toBeVisible();
+
+    // El cliente ve la explicación en su portal, nunca el texto procesal
+    const clientContext = await browser.newContext();
+    const clientPage = await clientContext.newPage();
+    try {
+      await login(clientPage, clientEmail, "/portal");
+      await clientPage.goto(`/portal/casos/${caseId}`);
+      await expect(clientPage.getByText(summary).first()).toBeVisible();
+      await expect(clientPage.getByText(/Agréguese el escrito/)).toHaveCount(0);
+    } finally {
+      await clientContext.close();
+    }
+  });
+
+  test("anula un movimiento con su motivo y borra su término pendiente", async ({ page }) => {
+    await login(page, adminEmail, "/dashboard");
+    await page.goto(`/casos/${caseId}`);
+    const mv = page.getByRole("region", { name: "Movimientos del proceso" });
+    await mv.getByRole("button", { name: /^Anular providencia del/ }).click();
+    await mv.getByLabel("¿Por qué se anula? Queda registrado.").fill("Registrado en el caso equivocado");
+    await mv.getByLabel(/^Borrar también su término pendiente/).check();
+    await mv.getByRole("button", { name: "Anular movimiento" }).click();
+
+    await expect(mv.getByText("Anulado", { exact: true })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const m = await prisma.processMovement.findFirst({ where: { caseId }, select: { voidedAt: true, taskId: true } });
+        return Boolean(m?.voidedAt) && m?.taskId === null;
+      })
+      .toBe(true);
+    expect(await prisma.caseTask.count({ where: { caseId, title: "Aclarar la demanda" } })).toBe(0);
+  });
+
+  test("cierra la sesión en todos los dispositivos", async ({ browser }) => {
+    const [first, second] = [await browser.newContext(), await browser.newContext()];
+    try {
+      const [pageA, pageB] = [await first.newPage(), await second.newPage()];
+      await login(pageA, adminEmail, "/dashboard");
+      await login(pageB, adminEmail, "/dashboard");
+
+      await pageA.goto("/cuenta/seguridad");
+      await pageA.getByRole("button", { name: "Cerrar sesión en todos los dispositivos" }).click();
+      await pageA.getByRole("button", { name: "Sí, cerrar todas" }).click();
+      await expect(pageA).toHaveURL(/\/login\?.*ok=sessions-closed/);
+
+      // La otra sesión (otro navegador) también queda fuera
+      await pageB.goto("/dashboard");
+      await expect(pageB).toHaveURL(/\/login/);
+    } finally {
+      await Promise.all([first.close(), second.close()]);
+    }
   });
 });

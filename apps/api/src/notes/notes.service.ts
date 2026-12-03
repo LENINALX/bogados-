@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayloadUser } from '../common/decorators/current-user.decorator';
 import { getAccessibleCase } from '../common/utils/case-access';
@@ -88,5 +89,42 @@ export class NotesService {
 
     if (emailClient) await this.clientUpdates.email(c.id, { kind: 'note', body: note.body });
     return note;
+  }
+
+  /**
+   * Borrar una nota propia (o cualquiera, si es admin). Si era visible, también desaparece
+   * del portal y de las notificaciones del cliente. Queda constancia en la actividad.
+   */
+  async remove(caseId: string, id: string, user: JwtPayloadUser) {
+    if (!isStaff(user.role)) throw new ForbiddenException('Los clientes no pueden borrar notas');
+    const c = await getAccessibleCase(this.prisma, caseId, user);
+    const note = await this.prisma.caseNote.findFirst({
+      where: { id, caseId: c.id, tenantId: user.tenantId },
+      select: { id: true, authorId: true, isInternal: true },
+    });
+    if (!note) throw new NotFoundException('Nota no encontrada');
+    if (note.authorId !== user.id && user.role !== Role.ADMIN) {
+      throw new ForbiddenException('Solo quien escribió la nota o un administrador puede borrarla');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.caseNote.delete({ where: { id: note.id } });
+      if (!note.isInternal && c.clientId) {
+        await tx.notification.deleteMany({
+          where: { userId: c.clientId, meta: { path: ['noteId'], equals: note.id } },
+        });
+      }
+      await this.activity.log(
+        {
+          tenantId: user.tenantId,
+          caseId: c.id,
+          actorId: user.id,
+          type: 'NOTE_DELETED',
+          summary: note.isInternal ? 'Nota interna borrada' : 'Nota visible al cliente borrada',
+          meta: { noteId: note.id, isInternal: note.isInternal },
+        },
+        tx,
+      );
+    });
+    return { ok: true };
   }
 }
