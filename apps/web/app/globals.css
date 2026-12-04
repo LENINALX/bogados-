@@ -875,23 +875,20 @@
 }
 
 /*
- * Aparición al hacer scroll: sube, aparece y se enfoca (el desenfoque hace que el
- * elemento «se materialice» en vez de solo fundirse). Sin JavaScript se ve tal cual.
+ * Aparición al hacer scroll: sube y aparece. Solo transform/opacity (sin desenfoque, que
+ * obliga a repintar y hace que el scroll se trabe). Sin JavaScript se ve tal cual.
  */
 @media (scripting: enabled) {
   .reveal {
     opacity: 0;
-    transform: translateY(28px);
-    filter: blur(6px);
+    transform: translate3d(0, 20px, 0);
     transition:
-      opacity 700ms var(--ease-premium),
-      transform var(--dur-slow) var(--ease-premium),
-      filter 700ms var(--ease-premium);
+      opacity 600ms var(--ease-premium),
+      transform 700ms var(--ease-premium);
   }
   .reveal[data-shown="true"] {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 
   /* Línea que se dibuja de izquierda a derecha (une los pasos) */
@@ -925,11 +922,10 @@
 }
 
 /* Tarjetas: al pasar el cursor se elevan y la sombra crece un instante después (secundario) */
-/* Incluye opacidad y desenfoque: estas tarjetas también usan .reveal y comparten `transition` */
+/* Incluye opacidad: estas tarjetas también usan .reveal y comparten `transition` */
 .lift {
   transition:
-    opacity 700ms var(--ease-premium),
-    filter 700ms var(--ease-premium),
+    opacity 600ms var(--ease-premium),
     transform 600ms var(--ease-premium),
     box-shadow 520ms var(--ease-premium),
     border-color var(--dur-quick) ease;
@@ -937,7 +933,7 @@
 @media (hover: hover) {
   .lift:hover {
     transform: translateY(-4px);
-    box-shadow: 0 24px 48px -24px rgb(23 21 17 / 0.28);
+    box-shadow: 0 30px 60px -30px rgb(36 34 31 / 0.35);
   }
   .lift:hover .lift-visual {
     transform: scale(1.02);
@@ -948,6 +944,41 @@
   transform-origin: 50% 100%;
 }
 
+/* Arcilla como texto sobre la superficie de lectura: la oscura en tema claro, la aclarada en tema oscuro (contraste) */
+.text-accent-adaptive {
+  color: rgb(var(--accent));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .text-accent-adaptive {
+    color: rgb(var(--accent-light));
+  }
+}
+
+/* ── Paleta del landing: neutra ───────────── */
+/* Solo en la web pública: el acento pasa de arcilla a bronce suave y la escala de marca a grafito,
+   así las maquetas de la app no meten verde ni rojo. La app conserva su paleta. */
+.landing {
+  --accent: 140 112 78;
+  --accent-light: 205 183 150;
+  --accent-ink: 252 250 245;
+  --brand-50: 243 241 237;
+  --brand-100: 234 231 225;
+  --brand-200: 214 209 200;
+  --brand-300: 186 180 170;
+  --brand-600: 41 38 34;
+  --brand-700: 60 56 50;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .landing {
+    --brand-50: 40 37 33;
+    --brand-100: 46 43 39;
+    --brand-200: 64 60 55;
+    --brand-300: 90 85 78;
+    --brand-600: 92 85 76;
+    --brand-700: 214 209 200;
+  }
+}
+
 /* ── Barra de navegación ──────────────────── */
 .landing-nav {
   transition:
@@ -956,8 +987,7 @@
     backdrop-filter var(--dur-standard) ease;
 }
 .landing-nav[data-over-hero="true"] {
-  /* Sobre la portada: un velo oscuro arriba asegura la lectura del texto claro */
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.35), transparent);
+  background: transparent;
 }
 
 /* ── Portada ──────────────────────────────── */
@@ -966,11 +996,10 @@
   .hero-settle {
     animation: hero-settle 1800ms var(--ease-premium) both;
   }
-  /* La luz cálida deriva muy despacio (ciclo de 20 s, amplitud mínima) */
+  /* La luz cálida aparece al cargar y queda fija: una deriva infinita bajo el grano
+     obligaba a repintar todo el fondo en cada fotograma del scroll */
   .hero-glow {
-    animation:
-      fade 1400ms ease both,
-      hero-drift 20s ease-in-out 1400ms infinite alternate;
+    animation: fade 1400ms ease both;
   }
   .hero-rule {
     animation: rule-draw 800ms var(--ease-premium) 100ms both;
@@ -1030,31 +1059,10 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Scroll: el fondo va más lento que el texto (parallax) y el texto se despide al salir */
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-parallax {
-      animation: hero-parallax linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 100vh;
-    }
-    .hero-content {
-      animation: hero-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 75vh;
-    }
-  }
-}
-
 @keyframes hero-settle {
   from {
     transform: scale(1.06);
     opacity: 0.4;
-  }
-}
-@keyframes hero-drift {
-  to {
-    transform: translate(4%, 3%);
   }
 }
 @keyframes rule-draw {
@@ -1070,8 +1078,7 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
-    filter: blur(6px);
+    transform: translate3d(0, 18px, 0);
   }
 }
 @keyframes cue {
@@ -1087,36 +1094,6 @@
     transform: translateY(0);
     opacity: 0;
   }
-}
-@keyframes hero-parallax {
-  to {
-    transform: translateY(22vh);
-  }
-}
-@keyframes hero-out {
-  to {
-    opacity: 0;
-    transform: translateY(-8vh) scale(0.97);
-  }
-}
-
-/*
- * Control segmentado y cambio de vista: curva sin rebote (equivalente a un muelle
- * críticamente amortiguado). Las transiciones CSS parten del valor actual, así que
- * se puede cambiar de opción a mitad de movimiento sin saltos.
- */
-.segmented-thumb {
-  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.showcase-panel {
-  transition:
-    opacity 260ms ease,
-    transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.showcase-panel[data-active="false"] {
-  opacity: 0;
-  transform: scale(0.985);
-  pointer-events: none;
 }
 
 /* La vista previa se endereza al subir con el scroll (solo navegadores con scroll-driven animations) */
@@ -1139,74 +1116,115 @@
   }
 }
 
-/* ── «Del juzgado a tu cliente» (scroll guiado) ── */
-/* Escritorio: el paso activo se ve entero; los demás quedan en segundo plano */
-@media (min-width: 1024px) {
-  .story-step {
-    opacity: 0.32;
-    transition: opacity 500ms var(--ease-premium);
-  }
-  .story-step[data-active="true"] {
-    opacity: 1;
-  }
-}
-/* Escenas: la nueva llega de abajo y se enfoca; la anterior se aparta */
-.story-scene {
-  transition:
-    opacity 520ms var(--ease-premium),
-    transform 700ms var(--ease-premium),
-    filter 520ms var(--ease-premium);
-}
-.story-scene[data-active="false"] {
-  opacity: 0;
-  transform: translateY(24px) scale(0.97);
-  filter: blur(6px);
-  pointer-events: none;
-}
-/* Rotulador sobre el término: se dibuja al mostrarse la escena */
-.story-mark {
-  background: linear-gradient(rgb(var(--accent-light) / 0.45), rgb(var(--accent-light) / 0.45)) no-repeat 0 85% / 100% 55%;
+/* ── Carrusel de la demostración ──────────── */
+/* Dentro de la escena activa: el contenido sube, el término se subraya y el aviso llega al final */
+.scene-mark {
+  background: linear-gradient(rgb(var(--accent-light) / 0.4), rgb(var(--accent-light) / 0.4)) no-repeat 0 100% / 100% 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .story-scene[data-active="true"] .story-mark {
-    animation: story-mark 900ms var(--ease-premium) 350ms both;
+  .carousel-slide[data-pos="active"] .scene-in {
+    animation: rise 700ms var(--ease-premium) 140ms both;
   }
-  .story-scene[data-active="true"] .story-toast {
-    animation: story-toast 700ms var(--ease-premium) 500ms both;
+  .carousel-slide[data-pos="active"] .scene-mark {
+    animation: mark-sweep 700ms var(--ease-premium) 650ms both;
   }
-  .story-float {
-    animation: story-float 7s ease-in-out infinite alternate;
+  .carousel-slide[data-pos="active"] .scene-chip {
+    animation: rise 500ms var(--ease-premium) 1100ms both;
+  }
+  .carousel-slide[data-pos="active"] .scene-toast {
+    animation: rise 600ms var(--ease-premium) 900ms both;
   }
 }
-@keyframes story-mark {
+@keyframes mark-sweep {
   from {
-    background-size: 0% 55%;
-  }
-}
-@keyframes story-toast {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.96);
-  }
-}
-@keyframes story-float {
-  to {
-    transform: translateY(-8px);
+    background-size: 0% 100%;
   }
 }
 
-/* Frase manifiesto: el fragmento destacado se subraya al aparecer */
-.manifesto-mark {
-  background: linear-gradient(rgb(var(--accent) / 0.22), rgb(var(--accent) / 0.22)) no-repeat 0 88% / 100% 0.32em;
+/* Las escenas comparten celda; la activa entra desde el lado hacia el que se avanza */
+.carousel-slide {
+  transition:
+    opacity 550ms var(--ease-premium),
+    transform 800ms var(--ease-premium);
+  will-change: transform, opacity;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .reveal[data-shown="true"] .manifesto-mark {
-    animation: manifesto-mark 1100ms var(--ease-premium) 500ms both;
+.carousel-slide[data-pos="next"] {
+  opacity: 0;
+  transform: translate3d(7%, 0, 0) scale(0.96);
+}
+.carousel-slide[data-pos="prev"] {
+  opacity: 0;
+  transform: translate3d(-7%, 0, 0) scale(0.96);
+}
+/* Progreso de la pestaña activa: al terminar, el carrusel avanza (animationend) */
+.carousel-progress {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.carousel-tab[data-active="true"] .carousel-progress {
+  animation: carousel-progress var(--slide-ms, 6500ms) linear forwards;
+}
+.carousel[data-paused="true"] .carousel-progress {
+  animation-play-state: paused;
+}
+@keyframes carousel-progress {
+  to {
+    transform: scaleX(1);
   }
 }
-@keyframes manifesto-mark {
-  from {
-    background-size: 0% 0.32em;
+
+/* Borde de luz que gira alrededor del escenario (solo transform: lo compone la GPU) */
+.beam {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.08);
+}
+.beam::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 160%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 68%,
+    rgb(var(--accent-light) / 0.9) 78%,
+    rgb(252 250 245 / 0.75) 86%,
+    transparent 94%
+  );
+  transform: translate(-50%, -50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .beam::before {
+    animation: beam-spin 9s linear infinite;
+  }
+}
+@keyframes beam-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(1turn);
+  }
+}
+
+/* ── Tarjetas con luz que sigue al cursor ─── */
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--x, 50%) var(--y, 0%), rgb(var(--accent-light) / 0.16), transparent 45%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .spot:hover::before {
+    opacity: 1;
+  }
+  .spot:hover {
+    border-color: rgb(var(--accent) / 0.25);
   }
 }
 
@@ -1251,8 +1269,7 @@
   .reveal,
   .reveal-line,
   .reveal .pop-in,
-  .showcase-panel[data-active="false"],
-  .story-scene[data-active="false"],
+  .carousel-slide[data-pos],
   .mobile-cta[data-show="false"] {
     transform: none;
     filter: none;
@@ -1294,9 +1311,6 @@
   /* El error se comunica con el mensaje y el color; sin sacudida */
   .auth-shake {
     animation: none;
-  }
-  .segmented-thumb {
-    transition-duration: 1ms;
   }
 }
 

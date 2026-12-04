@@ -37,12 +37,12 @@ export function MobileCta() {
       inert={!show}
       className="mobile-cta pb-safe fixed inset-x-0 bottom-0 z-40 px-3 pb-3 md:hidden"
     >
-      <div className="material flex items-center justify-between gap-3 rounded-2xl border border-slate-900/10 p-2 pl-4 shadow-[0_12px_40px_-12px_rgb(23_21_17/0.35)]">
-        <Link href="/registro" className="text-sm font-medium text-brand-700">
-          Registrar mi despacho
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#24221f]/92 p-2 pl-4 shadow-[0_12px_40px_-12px_rgb(15_14_12/0.5)] backdrop-blur-xl">
+        <Link href="/login" className="text-sm font-medium text-white/85">
+          Iniciar sesión
         </Link>
-        <Link href="/login" className="btn-accent group rounded-xl px-4 py-2.5 text-sm">
-          Acceder
+        <Link href="/registro" className="btn-accent group rounded-xl px-4 py-2.5 text-sm">
+          Crear mi despacho
           <ArrowRight className="cta-arrow h-4 w-4" aria-hidden />
         </Link>
       </div>

@@ -7,15 +7,14 @@ import { BrandMark } from "@/components/shell/BrandMark";
 import { useDismiss } from "@/lib/use-dismiss";
 
 const SECTIONS = [
-  { id: "proceso", label: "Proceso" },
-  { id: "funciones", label: "Funcionalidades" },
-  { id: "como-funciona", label: "Cómo funciona" },
+  { id: "demo", label: "Producto" },
   { id: "seguridad", label: "Seguridad" },
+  { id: "funciones", label: "Funcionalidades" },
 ];
 
 /**
- * Barra fija. Sobre la portada oscura es transparente con texto claro; en cuanto deja
- * la portada se convierte en material translúcido con borde (el contenido pasa por debajo).
+ * Barra fija sobre la página oscura: transparente arriba y, al bajar, cristal oscuro
+ * translúcido con borde (el contenido pasa por debajo). Siempre con texto claro.
  * Marca la sección visible para orientarse.
  */
 export function LandingNav() {
@@ -28,11 +27,12 @@ export function LandingNav() {
   useDismiss(open, panel, close, trigger);
 
   useEffect(() => {
-    const hero = document.getElementById("inicio");
     const onScroll = () => {
-      // La barra mide 64px: sigue «sobre la portada» mientras la portada quede debajo de ella
-      setOverHero(!!hero && hero.getBoundingClientRect().bottom > 64);
-      if (window.scrollY < 200) setActive(null);
+      // Transparente solo arriba del todo: en cuanto hay contenido debajo, la barra se vuelve sólida.
+      // scrollY no fuerza un cálculo de layout (getBoundingClientRect en cada scroll sí)
+      const y = window.scrollY;
+      setOverHero(y < 24);
+      if (y < 200) setActive(null);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -52,13 +52,15 @@ export function LandingNav() {
     return () => observer.disconnect();
   }, []);
 
-  const light = overHero && !open;
+  // Portada clara: texto oscuro siempre; al bajar, la barra toma fondo de pergamino translúcido
+  const light = false;
+  const solid = !overHero || open;
 
   return (
     <header
-      data-over-hero={light}
+      data-over-hero={!solid}
       className={`landing-nav fixed inset-x-0 top-0 z-40 border-b ${
-        light ? "border-transparent" : "material border-slate-200/70"
+        solid ? "border-slate-200/80 bg-canvas/85 backdrop-blur-xl" : "border-transparent"
       }`}
     >
       <div ref={panel} className="relative mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6 lg:px-8">
@@ -81,15 +83,15 @@ export function LandingNav() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Link
-            href="/registro"
+            href="/login"
             className={`hidden rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200 sm:block ${
               light ? "text-white/80 hover:text-white" : "text-slate-700 hover:text-slate-900"
             }`}
           >
-            Crear cuenta
-          </Link>
-          <Link href="/login" className="btn-accent btn-sm group rounded-full px-4">
             Iniciar sesión
+          </Link>
+          <Link href="/registro" className="btn-accent btn-sm group rounded-full px-4">
+            Crear mi despacho
             <ArrowRight className="cta-arrow hidden h-3.5 w-3.5 sm:block" aria-hidden />
           </Link>
           <button
@@ -112,25 +114,25 @@ export function LandingNav() {
           <nav
             id="landing-menu"
             aria-label="Secciones"
-            className="animate-pop absolute right-4 top-full mt-2 w-56 origin-top-right rounded-2xl border border-slate-200/80 bg-surface p-1.5 shadow-xl shadow-slate-900/10 md:hidden"
+            className="animate-pop absolute right-4 top-full mt-2 w-56 origin-top-right rounded-2xl border border-white/10 bg-[#24221f] p-1.5 shadow-xl shadow-black/40 md:hidden"
           >
             {SECTIONS.map((s) => (
               <a
                 key={s.id}
                 href={`#${s.id}`}
                 onClick={close}
-                className="block rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors active:bg-slate-100"
+                className="block rounded-xl px-3 py-2.5 text-sm font-medium text-white/85 transition-colors active:bg-white/10"
               >
                 {s.label}
               </a>
             ))}
-            <div className="mx-1.5 my-1 h-px bg-slate-100" />
+            <div className="mx-1.5 my-1 h-px bg-white/10" />
             <Link
-              href="/registro"
+              href="/login"
               onClick={close}
-              className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-700 transition-colors active:bg-slate-100"
+              className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-accent-light transition-colors active:bg-white/10"
             >
-              Crear cuenta para mi despacho
+              Iniciar sesión
             </Link>
           </nav>
         )}

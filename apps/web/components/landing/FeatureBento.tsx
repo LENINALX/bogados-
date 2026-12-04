@@ -1,33 +1,34 @@
 import { ReactNode } from "react";
 import { Bell, CalendarCheck, FileLock, FileText, Lock, Users } from "lucide-react";
 import { Reveal } from "./Reveal";
+import { Spotlight } from "./Spotlight";
 
 /** Cada funcionalidad se explica con un fragmento de la propia interfaz (decorativo). */
 export function FeatureBento() {
   return (
-    <div className="grid gap-4 md:grid-cols-6">
-      <Tile className="md:col-span-4" title="Expedientes ordenados" text="Cada caso con su estado, responsable, notas internas y un historial de todo lo que pasa.">
+    <Spotlight className="grid gap-3 sm:gap-4 md:grid-cols-6">
+      <Tile className="md:col-span-4" title="Expedientes ordenados" text="Estado, responsable e historial de cada caso.">
         <CaseTimeline />
       </Tile>
-      <Tile className="md:col-span-2" delay={80} title="Portal del cliente" text="Tus clientes ven el avance y te escriben sin depender del correo.">
+      <Tile className="md:col-span-2" delay={60} title="Portal del cliente" text="Ve su caso y te escribe ahí.">
         <Chat />
       </Tile>
-      <Tile className="md:col-span-2" title="Citas sin dobles reservas" text="Publica tu disponibilidad y deja que pidan cita. Recordatorio automático.">
+      <Tile className="md:col-span-2" title="Citas sin choques" text="Reservan en tus horarios libres.">
         <Slots />
       </Tile>
-      <Tile className="md:col-span-2" delay={80} title="Documentos privados" text="Internos o compartidos con el cliente, siempre con control de acceso.">
+      <Tile className="md:col-span-2" delay={60} title="Documentos privados" text="Internos o compartidos: tú decides.">
         <Documents />
       </Tile>
-      <Tile className="md:col-span-2" delay={160} title="Plazos bajo control" text="Lo vencido, lo de hoy y lo de esta semana, de un vistazo.">
+      <Tile className="md:col-span-2" delay={120} title="Plazos a la vista" text="Vencidos, hoy y esta semana.">
         <Deadlines />
       </Tile>
-      <Tile className="md:col-span-3" title="Avisos al momento" text="Notificación y email cuando cambia un estado, llega un mensaje o se confirma una cita.">
+      <Tile className="md:col-span-3" title="Avisos al momento" text="Email y aviso en cada novedad.">
         <Notifications />
       </Tile>
-      <Tile className="md:col-span-3" delay={80} title="Tu firma en números" text="Casos por estado, carga por abogado y citas de la semana en el panel.">
+      <Tile className="md:col-span-3" delay={60} tone="dark" title="Tu firma en números" text="Estados, carga y términos cumplidos.">
         <Bars />
       </Tile>
-    </div>
+    </Spotlight>
   );
 }
 
@@ -37,22 +38,27 @@ function Tile({
   children,
   className = "",
   delay = 0,
+  tone = "light",
 }: {
   title: string;
   text: string;
   children: ReactNode;
   className?: string;
   delay?: number;
+  /** dark: tarjeta destacada en grafito (contraste); light: superficie de lectura */
+  tone?: "light" | "dark";
 }) {
+  const pino = tone === "dark";
   return (
     <Reveal
       as="article"
       delay={delay}
-      className={`lift flex min-h-[19rem] flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-surface p-6 sm:p-7 ${className}`}
+      className={`spot lift relative flex flex-col overflow-hidden rounded-[24px] border p-5 sm:p-6 ${pino ? "border-transparent bg-[#24221f]" : "border-slate-200/80 bg-surface"} ${className}`}
     >
-      <h3 className="text-[1.1875rem] font-semibold leading-snug tracking-[-0.017em] text-slate-900">{title}</h3>
-      <p className="mt-1.5 max-w-md text-[0.9375rem] leading-relaxed text-slate-500">{text}</p>
-      <div aria-hidden className="lift-visual mt-auto pt-6">
+      <h3 className={`relative text-[1.0625rem] font-semibold tracking-[-0.015em] ${pino ? "text-white" : "text-slate-900"}`}>{title}</h3>
+      <p className={`relative mt-1 text-sm ${pino ? "text-white/65" : "text-slate-500"}`}>{text}</p>
+      {/* La interfaz de muestra, como una pantalla de la app */}
+      <div aria-hidden className={`lift-visual relative mt-5 rounded-2xl p-4 ${pino ? "bg-surface shadow-[0_20px_40px_-24px_rgb(15_14_12/0.8)]" : "bg-canvas/70 ring-1 ring-slate-200/70"}`}>
         {children}
       </div>
     </Reveal>
@@ -61,7 +67,7 @@ function Tile({
 
 function CaseTimeline() {
   const events = [
-    { when: "Hoy, 10:42", what: "Estado cambiado a", strong: "En curso", dot: "bg-emerald-500" },
+    { when: "Hoy, 10:42", what: "Estado cambiado a", strong: "En curso", dot: "bg-accent" },
     { when: "Ayer, 17:05", what: "Documento subido:", strong: "poder-especial.pdf", dot: "bg-brand-600" },
     { when: "Lun, 09:20", what: "Nota interna de", strong: "Nombre", dot: "bg-slate-300" },
   ];
@@ -69,7 +75,7 @@ function CaseTimeline() {
     <ol className="relative space-y-3.5 border-l border-slate-200 pl-5">
       {events.map((e) => (
         <li key={e.when} className="relative">
-          <span className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-surface ${e.dot}`} />
+          <span className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-canvas ${e.dot}`} />
           <p className="text-[13px] text-slate-600">
             {e.what} <span className="font-medium text-slate-900">{e.strong}</span>
           </p>
@@ -120,7 +126,7 @@ function Slots() {
           </span>
         ))}
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-[12px] font-medium text-emerald-700">
+      <p className="mt-3 flex items-center gap-1.5 text-[12px] font-medium text-slate-600">
         <CalendarCheck className="h-3.5 w-3.5" />
         Cita confirmada · Lunes 09:30
       </p>
@@ -152,7 +158,7 @@ function Documents() {
 
 function Deadlines() {
   const items = [
-    { task: "Contestar demanda", badge: "Vencido", tone: "bg-red-100 text-red-700" },
+    { task: "Contestar demanda", badge: "Vencido", tone: "bg-accent/15 text-accent" },
     { task: "Enviar liquidación", badge: "Hoy", tone: "bg-amber-100 text-amber-800" },
     { task: "Preparar audiencia", badge: "Jueves", tone: "bg-slate-100 text-slate-600" },
   ];
