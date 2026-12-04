@@ -9,6 +9,7 @@ import { Reveal } from "@/components/landing/Reveal";
 import { Hero } from "@/components/landing/Hero";
 import { ShowcaseCarousel } from "@/components/landing/ShowcaseCarousel";
 import { MobileCta } from "@/components/landing/MobileCta";
+import { TeamBand } from "@/components/landing/TeamBand";
 
 /** Hechos del producto (no testimonios ni cifras de clientes): cada uno se cumple en la app. */
 const PROOF = [
@@ -62,6 +63,9 @@ export default async function HomePage() {
             </dl>
           </div>
         </section>
+
+        {/* El lado humano: el equipo del despacho trabajando un caso (foto) */}
+        <TeamBand />
 
         {/* Claridad: qué incluye la oferta, en fragmentos de la propia interfaz */}
         <section id="funciones" className="scroll-mt-16 py-16 sm:py-24">
