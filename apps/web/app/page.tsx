@@ -18,6 +18,13 @@ const PROOF = [
   { value: "1", label: "espacio aislado por firma" },
 ];
 
+/** Cómo se empieza: tres pasos reales del alta (registro, invitaciones y portal del cliente). */
+const STEPS = [
+  { title: "Crea tu despacho", detail: "Con tu correo, sin instalar nada." },
+  { title: "Invita a tu equipo", detail: "Cada abogado entra con su propio acceso." },
+  { title: "Abre el portal a tus clientes", detail: "Ven cómo va su caso sin tener que llamarte." },
+];
+
 export default async function HomePage() {
   const session = await getSession();
   if (session?.user) redirect(session.user.role === "CLIENTE" ? "/portal" : "/dashboard");
@@ -26,7 +33,7 @@ export default async function HomePage() {
     // Un solo núcleo guía la página: la oferta «Crear mi despacho».
     //  · Claridad y espacio limpio (60 %, pergamino/marfil): portada y funciones, sin ruido alrededor de la oferta.
     //  · Prueba y contraste (30 %, grafito): la demostración, las cifras de seguridad y el pie.
-    //  · Acento (10 %, bronce): solo la acción y el cierre.
+    //  · Acento (10 %, bronce): solo la acción principal y los detalles de los titulares.
     // `.landing` redefine el acento y la escala de marca (globals.css)
     <div className="landing min-h-dvh overflow-x-clip bg-canvas text-slate-900">
       <LandingNav />
@@ -71,30 +78,43 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Cierre: la misma oferta, con el acento y una sola acción. Centrado a propósito: es una pieza
-            simétrica de una sola acción (el resto de la página va alineado a la izquierda) */}
+        {/*
+          Cierre: la misma oferta, con el mismo lenguaje que el resto (tarjeta clara, acento solo en el botón).
+          Asimétrico: la oferta a la izquierda y, en el lado opuesto, los tres pasos para empezar.
+        */}
         <section id="empezar" className="px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
-          <Reveal className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[32px] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,#a68660_0%,#8c704e_55%,#6e573b_100%)]" />
-            <div aria-hidden className="hero-grain absolute inset-0 -z-10 opacity-[0.12] mix-blend-overlay" />
-            <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-4 -z-10 select-none font-display text-[22rem] font-light leading-none text-transparent opacity-[0.14] [-webkit-text-stroke:1.5px_white]">
-              §
-            </span>
-            <h2 className="headline text-balance text-[clamp(2rem,4.4vw,3.35rem)]">
-              Tu despacho, en orden <em className="headline-detail">desde hoy</em>.
-            </h2>
-            <div className="mt-9 flex flex-col items-center gap-4">
-              <Link href="/registro" className="btn group rounded-full bg-white px-8 py-4 text-base font-semibold text-[#24221f] hover:bg-white/90">
-                Crear mi despacho
-                <ArrowRight className="cta-arrow h-4 w-4" aria-hidden />
-              </Link>
-              <p className="text-sm text-white/75">
-                Sin instalar nada · ¿Ya tienes cuenta?{" "}
-                <Link href="/login" className="font-semibold text-white underline-offset-4 hover:underline">
-                  Inicia sesión
+          <Reveal className="mx-auto grid max-w-6xl gap-10 rounded-[28px] border border-slate-200/80 bg-surface p-7 shadow-[0_30px_60px_-40px_rgb(36_34_31/0.35)] sm:p-12 lg:grid-cols-12 lg:items-center lg:gap-12">
+            <div className="lg:col-span-6">
+              <p className="text-accent-adaptive text-[12px] font-semibold uppercase tracking-[0.18em]">Empieza hoy</p>
+              <h2 className="headline mt-3 text-balance text-[clamp(1.9rem,3.6vw,2.75rem)]">
+                Tu despacho, <span className="whitespace-nowrap">en orden</span> <em className="headline-detail text-accent-adaptive">desde hoy</em>.
+              </h2>
+              <div className="mt-8 flex flex-col items-start gap-4">
+                <Link href="/registro" className="btn-accent group rounded-full px-7 py-3.5 text-base">
+                  Crear mi despacho
+                  <ArrowRight className="cta-arrow h-4 w-4" aria-hidden />
                 </Link>
-              </p>
+                <p className="text-sm text-slate-500">
+                  ¿Ya tienes cuenta?{" "}
+                  <Link href="/login" className="font-semibold text-slate-800 underline-offset-4 hover:underline">
+                    Inicia sesión
+                  </Link>
+                </p>
+              </div>
             </div>
+            <ol className="divide-y divide-slate-200/80 border-t border-slate-200/80 lg:col-span-5 lg:col-start-8 lg:border-t-0">
+              {STEPS.map(({ title, detail }, i) => (
+                <li key={title} className="flex items-baseline gap-5 py-5 first:pt-5 lg:first:pt-0 last:pb-0">
+                  <span className="w-6 shrink-0 font-display text-[1.75rem] font-bold leading-none text-accent-adaptive [font-feature-settings:'lnum']">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <span className="block text-[15px] font-semibold text-slate-900">{title}</span>
+                    <span className="mt-0.5 block text-sm text-slate-500">{detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </Reveal>
         </section>
       </main>
