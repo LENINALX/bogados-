@@ -104,9 +104,9 @@ export function ShowcaseCarousel() {
       }}
     >
       {/* Escenario con borde de luz que gira */}
-      <div className="beam showcase-tilt rounded-[28px] p-px shadow-[0_50px_100px_-40px_rgb(36_34_31/0.55)]">
+      <div className="beam showcase-tilt rounded-[28px] p-px shadow-[0_50px_100px_-40px_rgb(36_34_31/0.55)] xl:rounded-r-none">
         <div
-          className="relative grid h-[440px] touch-pan-y overflow-hidden rounded-[27px] bg-[#24221f] sm:h-[480px] lg:h-[520px]"
+          className="relative grid h-[440px] touch-pan-y overflow-hidden rounded-[27px] bg-[#24221f] sm:h-[480px] lg:h-[520px] xl:rounded-r-none"
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => (drag.current = null)}

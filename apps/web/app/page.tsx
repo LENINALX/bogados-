@@ -41,15 +41,15 @@ export default async function HomePage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.6fr] lg:items-center lg:px-8">
             <Reveal>
               <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-accent-light">Seguridad</p>
-              <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.75rem)] font-medium leading-[1.08] tracking-[-0.02em]">
-                Confidencial <em className="font-normal italic text-accent-light">por diseño.</em>
+              <h2 className="headline mt-3 text-balance text-[clamp(1.8rem,3.4vw,2.6rem)]">
+                Confidencial <em className="headline-detail text-accent-light">por diseño.</em>
               </h2>
             </Reveal>
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[24px] bg-white/10 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
               {PROOF.map(({ value, label }, i) => (
                 <Reveal key={label} delay={i * 60} className="flex flex-col justify-between gap-6 bg-[#24221f] p-5 sm:p-6">
                   <dt className="order-2 text-sm leading-snug text-white/60">{label}</dt>
-                  <dd className="order-1 font-display text-[clamp(2.75rem,5vw,3.75rem)] font-medium leading-none tracking-[-0.03em]">{value}</dd>
+                  <dd className="order-1 font-display text-[clamp(2.75rem,5vw,3.75rem)] font-bold leading-none [font-feature-settings:'lnum']">{value}</dd>
                 </Reveal>
               ))}
             </dl>
@@ -59,10 +59,10 @@ export default async function HomePage() {
         {/* Claridad: qué incluye la oferta, en fragmentos de la propia interfaz */}
         <section id="funciones" className="scroll-mt-16 py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <Reveal className="mx-auto max-w-3xl text-center">
+            <Reveal className="max-w-3xl">
               <p className="text-accent-adaptive text-[12px] font-semibold uppercase tracking-[0.18em]">Funcionalidades</p>
-              <h2 className="mt-3 text-balance font-display text-[clamp(2rem,4.4vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.025em]">
-                Todo tu despacho. <em className="text-accent-adaptive font-normal italic">Una sola pantalla.</em>
+              <h2 className="headline mt-3 text-balance text-[clamp(1.9rem,4.2vw,3.1rem)]">
+                Todo tu despacho. <em className="headline-detail text-accent-adaptive">una sola pantalla.</em>
               </h2>
             </Reveal>
             <div className="mt-12">
@@ -71,7 +71,8 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Cierre: la misma oferta, con el acento y una sola acción */}
+        {/* Cierre: la misma oferta, con el acento y una sola acción. Centrado a propósito: es una pieza
+            simétrica de una sola acción (el resto de la página va alineado a la izquierda) */}
         <section id="empezar" className="px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
           <Reveal className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[32px] px-6 py-16 text-center text-white sm:px-12 sm:py-20">
             <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,#a68660_0%,#8c704e_55%,#6e573b_100%)]" />
@@ -79,8 +80,8 @@ export default async function HomePage() {
             <span aria-hidden className="pointer-events-none absolute -bottom-28 -right-4 -z-10 select-none font-display text-[22rem] font-light leading-none text-transparent opacity-[0.14] [-webkit-text-stroke:1.5px_white]">
               §
             </span>
-            <h2 className="text-balance font-display text-[clamp(2.1rem,4.6vw,3.5rem)] font-medium leading-[1.06] tracking-[-0.025em]">
-              Tu despacho, en orden <em className="font-normal italic">desde hoy</em>.
+            <h2 className="headline text-balance text-[clamp(2rem,4.4vw,3.35rem)]">
+              Tu despacho, en orden <em className="headline-detail">desde hoy</em>.
             </h2>
             <div className="mt-9 flex flex-col items-center gap-4">
               <Link href="/registro" className="btn group rounded-full bg-white px-8 py-4 text-base font-semibold text-[#24221f] hover:bg-white/90">

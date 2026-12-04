@@ -39,7 +39,7 @@ const config: Config = {
       fontFamily: {
         /** IBM Plex Sans: texto e interfaz */
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
-        /** Source Serif 4: títulos de página y momentos editoriales */
+        /** Playfair Display: titulares (cursiva, mayúsculas y negrita con `.headline`) y cifras */
         display: ["var(--font-display)", "Georgia", "serif"],
       },
       // `border`/`divide` sin color usan gray-200 por defecto, que no cambia con el tema

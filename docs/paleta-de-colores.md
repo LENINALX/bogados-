@@ -151,3 +151,16 @@ Todas las parejas de uso habitual cumplen AA: 4.5:1 para el texto normal y 3:1 p
 2. Comprueba el contraste de las parejas de la tabla anterior. Cualquier comprobador WCAG sirve.
 3. Si añades un token nuevo, regístralo en `tailwind.config.ts` y documéntalo aquí.
 4. Después de tocar `tailwind.config.ts`, reinicia el servidor de desarrollo, porque no recarga esa configuración solo.
+
+## Tipografía
+
+| Papel | Fuente | Cómo se usa |
+|---|---|---|
+| Titulares | **Playfair Display** (serif de alto contraste, alternativa libre a The Seasons) | Clase `.headline`: **cursiva, MAYÚSCULAS y negrita**, interlineado corto. La usan `.page-title`, `.auth-title` y los titulares del landing. |
+| Detalle junto al titular | **IBM Plex Sans** | Clase `.headline-detail`: la palabra que remata el titular, recta, en minúsculas y más ligera, normalmente en el acento (p. ej. «TUS CLIENTES, *informados*»). |
+| Cifras | Playfair Display | Recta y en negrita, con cifras alineadas (`lnum`). |
+| Texto e interfaz | IBM Plex Sans (400/500/600) | Párrafos, botones, formularios, etiquetas pequeñas en mayúsculas con tracking. |
+
+- Las mayúsculas van por CSS (`uppercase`), nunca escritas a mano: el lector de pantalla lee el texto normal.
+- Los títulos pequeños dentro de la app (tarjetas, secciones) siguen en Playfair recta: la cursiva en mayúsculas es para titulares, no para todo.
+- Las fuentes están en `apps/web/app/fonts` (licencia SIL OFL 1.1). Para cambiar a The Seasons basta con sustituir los archivos de `fontDisplay` en `apps/web/app/fonts/index.ts` (requiere licencia web).

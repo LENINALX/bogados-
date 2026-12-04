@@ -12,53 +12,66 @@ export function Hero({ children }: { children?: React.ReactNode }) {
     <section id="inicio" className="hero relative isolate overflow-hidden bg-canvas text-slate-900">
       <HeroBackdrop />
 
-      <div className="hero-content relative mx-auto flex w-full max-w-5xl flex-col items-center px-4 pb-12 pt-28 text-center sm:px-6 sm:pt-36 lg:px-8">
-        <a
-          href="#demo"
-          className="hero-eyebrow group inline-flex items-center gap-2 rounded-full border border-slate-200 bg-surface py-1 pl-1.5 pr-3.5 text-[13px] text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:text-slate-900"
-        >
-          <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">Nuevo</span>
-          Movimientos del proceso
-          <ArrowRight className="cta-arrow h-3.5 w-3.5" aria-hidden />
-        </a>
+      {/*
+       * Composición asimétrica (regla de los tercios): en escritorio ancho, el texto ocupa el tercio
+       * izquierdo y la demostración los dos tercios restantes, sangrando hasta el borde derecho: el ojo
+       * entra por el titular y recorre la pieza hasta el producto. En pantallas menores se apila,
+       * con el texto alineado a la izquierda (no centrado).
+       */}
+      <div className="hero-content relative mx-auto grid w-full max-w-6xl px-4 pb-16 pt-28 sm:px-6 sm:pb-24 sm:pt-36 lg:px-8 xl:grid-cols-12 xl:items-center xl:gap-x-12 xl:pt-32">
+        <div className="flex flex-col items-start xl:col-span-5">
+          <a
+            href="#demo"
+            className="hero-eyebrow group inline-flex items-center gap-2 rounded-full border border-slate-200 bg-surface py-1 pl-1.5 pr-3.5 text-[13px] text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:text-slate-900"
+          >
+            <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-accent-ink">Nuevo</span>
+            Movimientos del proceso
+            <ArrowRight className="cta-arrow h-3.5 w-3.5" aria-hidden />
+          </a>
 
-        <h1 className="mt-7 text-balance font-display text-[clamp(2.4rem,5.4vw,4.75rem)] font-medium leading-[1.02] tracking-[-0.03em]">
-          <span className="hero-line">
-            <span className="hero-line-inner" style={{ animationDelay: "180ms" }}>
-              Tu despacho, en orden.
+          <h1 className="headline mt-7 max-w-3xl text-balance text-[clamp(2.2rem,5vw,4rem)] xl:text-[3.15rem]">
+            <span className="hero-line">
+              <span className="hero-line-inner" style={{ animationDelay: "180ms" }}>
+                Tu despacho, en orden.
+              </span>
             </span>
-          </span>
-          <span className="hero-line">
-            <span className="hero-line-inner" style={{ animationDelay: "300ms" }}>
-              Tus clientes, <em className="hero-accent text-accent-adaptive font-normal italic">informados</em>.
+            <span className="hero-line">
+              <span className="hero-line-inner" style={{ animationDelay: "300ms" }}>
+                Tus clientes, <em className="hero-accent headline-detail text-accent-adaptive">informados</em>.
+              </span>
             </span>
-          </span>
-        </h1>
+          </h1>
 
-        <p className="hero-rise mt-6 max-w-xl text-pretty text-base text-slate-600 sm:text-lg" style={{ animationDelay: "420ms" }}>
-          Expedientes, términos y clientes en un solo lugar.
-        </p>
-
-        {/* Una sola acción principal; el acceso queda como enlace discreto para no competir con ella */}
-        <div className="hero-rise mt-8 flex flex-col items-center gap-4" style={{ animationDelay: "500ms" }}>
-          <Link href="/registro" className="btn-accent group rounded-full px-8 py-4 text-base">
-            Crear mi despacho
-            <ArrowRight className="cta-arrow h-4 w-4" aria-hidden />
-          </Link>
-          <p className="text-sm text-slate-500">
-            Sin instalar nada · ¿Ya tienes cuenta?{" "}
-            <Link href="/login" className="font-semibold text-slate-800 underline-offset-4 hover:underline">
-              Inicia sesión
-            </Link>
+          <p className="hero-rise mt-6 max-w-md text-pretty text-base text-slate-600 sm:text-lg" style={{ animationDelay: "420ms" }}>
+            Expedientes, términos y clientes en un solo lugar.
           </p>
-        </div>
-      </div>
 
-      {children && (
-        <div id="demo" className="hero-rise relative mx-auto max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8" style={{ animationDelay: "650ms" }}>
-          {children}
+          {/* Una sola acción principal; el acceso queda como enlace discreto para no competir con ella */}
+          <div className="hero-rise mt-8 flex flex-col items-start gap-4" style={{ animationDelay: "500ms" }}>
+            <Link href="/registro" className="btn-accent group rounded-full px-8 py-4 text-base">
+              Crear mi despacho
+              <ArrowRight className="cta-arrow h-4 w-4" aria-hidden />
+            </Link>
+            <p className="text-sm text-slate-500">
+              Sin instalar nada · ¿Ya tienes cuenta?{" "}
+              <Link href="/login" className="font-semibold text-slate-800 underline-offset-4 hover:underline">
+                Inicia sesión
+              </Link>
+            </p>
+          </div>
         </div>
-      )}
+
+        {children && (
+          // Sangra hasta el borde derecho de la ventana (el margen negativo cubre el hueco del contenedor)
+          <div
+            id="demo"
+            className="hero-rise relative mt-14 scroll-mt-20 xl:col-span-7 xl:mt-0 xl:-mr-[calc((100vw-72rem)/2+2rem)]"
+            style={{ animationDelay: "650ms" }}
+          >
+            {children}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -79,9 +79,9 @@ function BrandPanel() {
       <BrandMark light />
 
       <div>
-        <h2 className="hero-rise max-w-[28rem] font-display text-[clamp(2.4rem,3.6vw,3.25rem)] font-normal leading-[1.04] tracking-[-0.022em] text-[#f4efe4]">
+        <h2 className="headline hero-rise max-w-[28rem] text-[clamp(2.2rem,3.4vw,3rem)] text-[#f4efe4]">
           Cada término,{" "}
-          <em className="font-light italic text-accent-light">a&nbsp;tiempo.</em>
+          <em className="headline-detail text-accent-light">a&nbsp;tiempo.</em>
         </h2>
         <p
           className="hero-rise mt-4 max-w-[25rem] text-[0.9375rem] leading-relaxed text-white/60 [@media(max-height:820px)]:hidden"

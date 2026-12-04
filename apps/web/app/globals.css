@@ -449,8 +449,24 @@
   .page {
     @apply mx-auto w-full max-w-6xl px-4 py-6 animate-enter sm:px-6 sm:py-8 lg:px-8;
   }
+  /*
+   * Titulares: Playfair Display en cursiva, MAYÚSCULAS y negrita (alternativa libre a The Seasons).
+   * Las mayúsculas van por CSS: el lector de pantalla lee el texto normal. Interlineado corto y sin
+   * tracking negativo (en mayúsculas las letras necesitan aire). Cifras alineadas (lnum).
+   */
+  .headline {
+    @apply font-display font-bold italic uppercase;
+    line-height: 1.04;
+    letter-spacing: 0.002em;
+    font-feature-settings: "lnum";
+  }
+  /* Detalle en sans junto al titular: la palabra que remata la frase, recta, en minúsculas y más ligera */
+  .headline-detail {
+    @apply font-sans font-normal not-italic normal-case;
+    letter-spacing: -0.035em;
+  }
   .page-title {
-    @apply font-display text-[1.875rem] font-medium leading-[1.1] tracking-[-0.018em] text-slate-900 sm:text-[2.375rem];
+    @apply headline text-[1.75rem] text-slate-900 sm:text-[2.125rem];
   }
   .page-subtitle {
     @apply mt-1.5 text-[0.9375rem] leading-relaxed text-slate-500;
@@ -641,10 +657,12 @@
  */
 .auth-title {
   font-family: var(--font-display), Georgia, serif;
-  font-size: 2rem;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-size: 1.875rem;
+  font-weight: 700;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 1.08;
+  letter-spacing: 0.002em;
   color: rgb(var(--slate-900));
 }
 /* Trama fina del panel de marca */
@@ -1072,9 +1090,10 @@
   }
 }
 
-/* La vista previa se endereza al subir con el scroll (solo navegadores con scroll-driven animations) */
+/* La vista previa se endereza al subir con el scroll (solo navegadores con scroll-driven animations).
+   Solo cuando va apilada debajo del texto: en escritorio ancho ya está a la vista al cargar. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (max-width: 1279.98px) {
     .showcase-tilt {
       animation: showcase-tilt linear both;
       animation-timeline: view();

@@ -1,4 +1,4 @@
-import { Briefcase, CalendarDays, Check, FileText, LayoutGrid, ListChecks, Mail, MessageSquare, Paperclip, Sparkles } from "lucide-react";
+import { Briefcase, CalendarDays, FileText, LayoutGrid, ListChecks, Mail, MessageSquare, Paperclip, Sparkles } from "lucide-react";
 
 /**
  * Escenas de la demostración del landing, hechas con la propia interfaz.
@@ -109,14 +109,12 @@ export function ClientView() {
           </div>
           <ol className="mt-4 grid grid-cols-4 gap-1">
             {steps.map((s) => (
-              <li key={s.label} className="flex flex-col gap-1.5">
+              <li key={s.label} className="flex min-w-0 flex-col gap-1.5">
                 <span
                   className={`h-1.5 rounded-full ${s.done ? "bg-brand-600" : s.current ? "bg-brand-300" : "bg-slate-100"}`}
                 />
-                <span className={`flex items-center gap-1 text-[10.5px] ${s.done || s.current ? "text-slate-700" : "text-slate-400"}`}>
-                  {s.done && <Check className="h-3 w-3 text-brand-700" />}
-                  {s.label}
-                </span>
+                {/* El estado ya lo dice la barra: sin icono, la etiqueta cabe aunque la escena sea estrecha */}
+                <span className={`truncate text-[10.5px] ${s.done || s.current ? "text-slate-700" : "text-slate-400"}`}>{s.label}</span>
               </li>
             ))}
           </ol>
