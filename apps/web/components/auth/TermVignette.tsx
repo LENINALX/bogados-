@@ -41,19 +41,19 @@ function Marker({ day }: { day: Day }) {
       );
     case "counted":
       return (
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1f3d38] text-[11px] font-semibold text-[#f4efe4]">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#24221f] text-[11px] font-semibold text-[#f4efe4]">
           {day.count}
         </span>
       );
     case "due":
       return (
-        <span className="tv-due flex h-6 w-6 items-center justify-center rounded-full bg-[#9c4a3c] text-[11px] font-semibold text-white ring-4 ring-[#9c4a3c]/15">
+        <span className="tv-due flex h-6 w-6 items-center justify-center rounded-full bg-[#806646] text-[11px] font-semibold text-white ring-4 ring-[#806646]/15">
           {day.count}
         </span>
       );
     case "holiday":
       return (
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#9c4a3c]/10 text-[#9c4a3c]">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#806646]/10 text-[#806646]">
           <CalendarOff className="h-3 w-3" />
         </span>
       );
@@ -95,7 +95,7 @@ export function TermVignette() {
             <p className="truncate text-[14px] font-semibold tracking-[-0.005em]">Contestar la demanda</p>
             <p className="mt-0.5 truncate text-xs text-[#171511]/55">Laboral · despido intempestivo</p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#1f3d38]/[0.08] px-2 py-1 text-[11px] font-medium text-[#1f3d38]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#24221f]/[0.08] px-2 py-1 text-[11px] font-medium text-[#24221f]">
             <Scale className="h-3 w-3" />3 días hábiles
           </span>
         </div>
@@ -136,7 +136,7 @@ export function TermVignette() {
 
       {/* Secundaria: el cliente queda informado */}
       <div
-        className="tv-chip absolute bottom-0 left-6 z-10 flex items-center gap-3 rounded-xl bg-[#1f3d38] py-2.5 pl-3 pr-4 text-white shadow-[0_18px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-white/10"
+        className="tv-chip absolute bottom-0 left-6 z-10 flex items-center gap-3 rounded-xl bg-[#24221f] py-2.5 pl-3 pr-4 text-white shadow-[0_18px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-white/10"
         style={{ animationDelay: `${COUNT_START + DAYS.length * STEP + 260}ms` }}
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">

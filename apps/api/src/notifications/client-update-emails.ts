@@ -93,7 +93,7 @@ export function buildClientUpdateEmail(d: {
   const html = `
     <p>Hola ${escapeHtml(d.recipientName)},</p>
     <p>${escapeHtml(intro)}</p>
-    <div style="margin:16px 0;padding:12px 16px;border-left:4px solid #1f3d38;background:#f4efe4;border-radius:6px">
+    <div style="margin:16px 0;padding:12px 16px;border-left:4px solid #806646;background:#f4efe4;border-radius:6px">
       ${details.map((line) => `<p style="margin:4px 0">${escapeHtml(line)}</p>`).join('')}
     </div>
     ${
@@ -102,7 +102,7 @@ export function buildClientUpdateEmail(d: {
     <p style="margin:0 0 16px;white-space:pre-line">${escapeHtml(message)}</p>`
         : ''
     }
-    <p><a href="${escapeHtml(d.link)}" style="display:inline-block;padding:10px 18px;background:#1f3d38;color:#fff;border-radius:8px;text-decoration:none">Ver mi caso</a></p>
+    <p><a href="${escapeHtml(d.link)}" style="display:inline-block;padding:10px 18px;background:#806646;color:#fff;border-radius:8px;text-decoration:none">Ver mi caso</a></p>
     <p style="color:#888;font-size:12px">Recibes este aviso porque eres cliente de ${escapeHtml(d.tenantName)} · Bogados</p>`;
 
   return { subject: `${subject} · ${d.tenantName}`, text, html };

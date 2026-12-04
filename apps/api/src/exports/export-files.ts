@@ -120,7 +120,7 @@ const PDF = {
   headerHeight: 18,
   pad: 4,
   fontSize: 8,
-  brand: '#1f3d38',
+  brand: '#806646',
   zebra: '#f6f4ee',
   line: '#e3dfd4',
 } as const;

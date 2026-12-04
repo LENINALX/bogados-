@@ -290,7 +290,8 @@ export function AppointmentList({
                                 disabled={saving}
                                 onClick={() => openConfirm(a.id, action)}
                                 aria-label={`${ACTION_LABEL[action]}: ${group.label}, ${formatTime(a.startsAt, timeZone)}, ${other}`}
-                                className={action === "confirmada" ? "btn-primary btn-sm" : "btn-secondary btn-sm"}
+                                // En una lista, las acciones por fila son secundarias: un botón principal por fila llenaría la pantalla de acento
+                                className={action === "confirmada" ? "btn-secondary btn-sm border-brand-600/40 text-brand-700" : "btn-secondary btn-sm"}
                               >
                                 {ACTION_LABEL[action]}
                               </button>

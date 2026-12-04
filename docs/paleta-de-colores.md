@@ -1,6 +1,17 @@
 # Paleta de colores de Bogados
 
-Bogados usa una paleta cálida y sobria, con tonos de papel, tinta y verde pino. Esta guía explica qué color usar en cada caso y cómo aplicarlo en el código, en tema claro y oscuro.
+Bogados usa una paleta neutra y cálida: papel, grafito y un solo acento bronce. Esta guía explica qué color usar en cada caso y cómo aplicarlo en el código, en tema claro y oscuro.
+
+## Las tres reglas
+
+1. **60-30-10.** Cada pantalla reparte el color así:
+   - **60 % principal: Pergamino y Marfil.** Fondos, tarjetas y paneles, con espacio limpio.
+   - **30 % secundario: Grafito y Tinta.** Riel de navegación, títulos, cifras y bloques de contraste.
+   - **10 % acento: Bronce.** La acción principal, los enlaces y lo seleccionado. Nada más.
+2. **Un solo núcleo por pantalla.** Cada pantalla tiene una intención y **una sola acción principal** (`.btn-primary` o `.btn-accent`). El resto de acciones son secundarias (`.btn-secondary`) o enlaces. En listas, las acciones de cada fila siempre son secundarias.
+3. **Claridad primero, contraste para lo importante.** La claridad y el espacio dirigen la mirada hacia la acción. El contraste (grafito, cifras grandes en la tipografía de títulos) se reserva para titulares, métricas y el cierre.
+
+El rojo y el verde no forman parte de la paleta de marca: solo aparecen como **estados** (error o vencido, completado) y nunca como decoración.
 
 ## Colores base
 
@@ -9,9 +20,10 @@ Bogados usa una paleta cálida y sobria, con tonos de papel, tinta y verde pino.
 | **Pergamino** | `#F4EFE4` | 244 239 228 | Fondo de las páginas (`canvas`) |
 | **Marfil** | `#FCFAF5` | 252 250 245 | Superficies: tarjetas, paneles, menús e inputs (`surface`) |
 | **Tinta** | `#171511` | 23 21 17 | Texto principal, riel de navegación y sombras |
-| **Pino** | `#1F3D38` | 31 61 56 | Color de la marca: botones principales, enlaces y gráficas |
-| **Arcilla** | `#9C4A3C` | 156 74 60 | Acento de la web pública (botón «Acceder») y errores |
-| **Salvia** | `#3F6B56` | 63 107 86 | Éxito, confirmaciones y estado «Abierto» |
+| **Grafito** | `#24221F` | 36 34 31 | Bloques de contraste: portada de la demo, franja de seguridad, panel del login |
+| **Bronce** | `#806646` | 128 102 70 | Acento (10 %): acción principal, enlaces, selección, color por defecto de la firma y de los emails |
+| **Arcilla** | `#9C4A3C` | 156 74 60 | Solo estado: errores, vencidos, eliminar |
+| **Salvia** | `#3F6B56` | 63 107 86 | Solo estado: éxito, confirmaciones y estado «Abierto» |
 
 Hay tres tonos derivados, armonizados con la paleta, para los estados que la base no cubre:
 
@@ -30,7 +42,7 @@ Las escalas conservan los nombres de Tailwind para no tener que reescribir compo
 | Clase de Tailwind | Color real | Para qué |
 |---|---|---|
 | `slate-*` | Neutros de Tinta a Marfil | Texto, bordes, fondos suaves |
-| `brand-*` | Pino | Marca, acciones principales, enlaces |
+| `brand-*` | Bronce | Acción principal, enlaces, selección |
 | `red-*` | Arcilla | Errores, vencidos, eliminar |
 | `emerald-*` | Salvia | Éxito, completado |
 | `amber-*` | Ocre | Avisos, pendientes |
@@ -40,17 +52,17 @@ Las escalas conservan los nombres de Tailwind para no tener que reescribir compo
 | `surface` | Marfil | Tarjetas y paneles |
 | `shell` | Pergamino oscurecido | Fondo de la app donde flotan los paneles |
 | `rail` | Tinta | Riel de navegación y barra inferior del móvil |
-| `accent` | Arcilla | Botón `.btn-accent` de la web pública |
-| `accent-light` | Arcilla aclarada (`#D6917A`) | Texto de acento sobre fondos oscuros (portada, login) |
+| `accent` | Bronce (igual que `brand-600`) | Botón `.btn-accent` de la web pública |
+| `accent-light` | Bronce aclarado, arena (`#CDB796`) | Texto de acento sobre grafito (franja de seguridad, login) |
 | `accent-ink` | Marfil | Texto sobre el botón de acento |
 
 ### Reglas de uso
 
 - **Texto:** `text-slate-900` para el principal y `text-slate-500` para el secundario. `text-slate-400` solo en iconos, marcadores y placeholders, nunca en texto que haya que leer.
-- **Enlaces y acciones:** `text-brand-700` para enlaces y `.btn-primary` (fondo `brand-600`) para la acción principal de cada pantalla. Solo puede haber una acción principal por zona.
-- **Acento (Arcilla):** solo en la web pública, para la llamada a la acción («Acceder», «Iniciar sesión») y para detalles como el subrayado del titular. Dentro de la app, Arcilla significa error o peligro, así que no la uses como decoración.
+- **Enlaces y acciones:** `text-brand-700` para enlaces y `.btn-primary` (fondo `brand-600`, Bronce) para la acción principal de cada pantalla. Solo puede haber una acción principal por pantalla; una opción elegida (por ejemplo «Aceptar» o «Rechazar» antes de enviar) se marca como seleccionada (`border-brand-600 bg-brand-50`), no como botón principal.
+- **Acento (Bronce):** es el mismo tono en la web pública y en la app. En la web pública, solo la oferta «Crear mi despacho» lleva acento; «Iniciar sesión» queda como enlace. Arcilla significa error o peligro: no la uses como decoración.
 - **Estados:** usa siempre la misma pareja de fondo suave y texto oscuro, por ejemplo `bg-emerald-100 text-emerald-800` o `bg-red-100 text-red-800`. Todas las parejas cumplen 4.5:1 en ambos temas.
-- **Fondos oscuros fijos:** la portada, el panel del login y la banda de seguridad usan pino casi negro (`#0B1311`, `#0F1A17`) en los dos temas. Sobre ellos, el acento va en `text-accent-light`.
+- **Fondos oscuros fijos:** el escenario de la demostración, la franja de seguridad, las tarjetas destacadas y el panel del login usan grafito (`#24221F`, `#1C1A18`) en los dos temas. Sobre ellos, el acento va en `text-accent-light`.
 - **Nunca escribas un hex nuevo en un componente.** Si falta un tono, se añade a la paleta y se documenta aquí.
 
 ## Escalas generadas
@@ -63,8 +75,8 @@ Cada escala sale de su color base:
 |---|---|---|---|---|---|---|---|---|---|---|
 | Neutros (Tinta → Marfil) | claro | `#F5F3EE` | `#EDEBE6` | `#E1DFDA` | `#8A8883` | `#696763` | `#53514C` | `#403E3A` | `#2E2C28` | `#171511` |
 | Neutros (Tinta → Marfil) | oscuro | `#161411` | `#211F1C` | `#2E2C28` | `#7A7770` | `#9B9790` | `#B8B4AB` | `#CECAC0` | `#E0DBD1` | `#F4EFE4` |
-| Pino (marca) | claro | `#EFEFEA` | `#DFE1DC` | `#C5CBC6` | `#6A7D78` | `#3E5752` | `#1F3D38` | `#1F3D38` | `#1C2F2A` | `#1B2B26` |
-| Pino (marca) | oscuro | `#1C1E1B` | `#1E231F` | `#222925` | `#2D3D39` | `#5B6E68` | `#2E5A51` | `#93C2B2` | `#386A60` | `#F8F4EC` |
+| Bronce (marca) | claro | `#F5F1EA` | `#EDE8E0` | `#DDD5C9` | `#AB9A83` | `#937C60` | `#806646` | `#665239` | `#51422E` | `#3C3124` |
+| Bronce (marca) | oscuro | `#201D19` | `#26221C` | `#302A22` | `#4E4232` | `#968064` | `#806646` | `#D6BE9B` | `#8C7250` | `#F8F4EC` |
 | Arcilla | claro | `#F6EFEA` | `#F0E3DD` | `#E4CEC7` | `#BD867B` | `#A96356` | `#9C4A3C` | `#7F3E33` | `#64342A` | `#4F2B23` |
 | Arcilla | oscuro | `#2B1D18` | `#36211B` | `#442620` | `#6E382D` | `#AC685A` | `#BC8578` | `#CCA598` | `#DBC1B5` | `#E7D6CB` |
 | Salvia | claro | `#F1F1EB` | `#E3E7E0` | `#CDD6CD` | `#7F9C8C` | `#597F6C` | `#3F6B56` | `#365847` | `#2E4739` | `#28392E` |
@@ -74,9 +86,11 @@ Cada escala sale de su color base:
 | Pizarra | claro | `#F1F1EE` | `#E3E6E5` | `#CDD3D6` | `#7F94A4` | `#59758B` | `#3F5F7A` | `#364F63` | `#2E404E` | `#28343D` |
 | Pizarra | oscuro | `#1D2022` | `#20262A` | `#242E35` | `#314656` | `#60798D` | `#8093A0` | `#A3AEB4` | `#C1C7C6` | `#D9D9D4` |
 
-**Excepción en el Pino.** En el tema claro, el 600 (fondos) y el 700 (texto) son el mismo Pino. En el oscuro se separan:
-- el 600 es un Pino aclarado (`#2E5A51`), que lleva texto blanco encima;
-- el 700 es un verde claro (`#93C2B2`), que se lee sobre el fondo oscuro.
+**Bronce en los dos temas.** El 600 (fondo de botones, con texto blanco encima) es el mismo Bronce en claro y en oscuro. El 700 cambia según el tema:
+- en el claro es un Bronce oscurecido (`#665239`) para enlaces sobre papel;
+- en el oscuro es un arena claro (`#D6BE9B`) que se lee sobre Tinta.
+
+Por eso `.btn-primary` oscurece al pasar el cursor con `brightness`, no con `bg-brand-700`.
 
 ### Superficies
 
@@ -118,18 +132,18 @@ Todas las parejas de uso habitual cumplen AA: 4.5:1 para el texto normal y 3:1 p
 | Claro | Texto secundario (slate-500) sobre fondo | 4.92:1 | ✅ |
 | Claro | Texto secundario (slate-500) sobre superficie | 5.41:1 | ✅ |
 | Claro | Iconos (slate-400) sobre superficie | 3.39:1 | ✅ |
-| Claro | Enlaces (brand-700) sobre fondo | 10.27:1 | ✅ |
-| Claro | Blanco sobre botón primario (brand-600) | 11.78:1 | ✅ |
+| Claro | Enlaces (brand-700) sobre fondo | 6.47:1 | ✅ |
+| Claro | Blanco sobre botón primario (brand-600) | 5.38:1 | ✅ |
 | Claro | Error: red-700 sobre red-50 | 6.99:1 | ✅ |
 | Claro | Insignias 800 sobre 100 (Arcilla, Salvia, Ocre, Pizarra) | 6.24–8.53:1 | ✅ |
 | Oscuro | Texto principal (slate-900) sobre fondo | 16.03:1 | ✅ |
 | Oscuro | Texto secundario (slate-500) sobre fondo | 6.32:1 | ✅ |
 | Oscuro | Iconos (slate-400) sobre superficie | 3.8:1 | ✅ |
-| Oscuro | Enlaces (brand-700) sobre fondo | 9.28:1 | ✅ |
-| Oscuro | Blanco sobre botón primario (brand-600) | 7.79:1 | ✅ |
+| Oscuro | Enlaces (brand-700) sobre fondo | 10.24:1 | ✅ |
+| Oscuro | Blanco sobre botón primario (brand-600) | 5.38:1 | ✅ |
 | Oscuro | Insignias 800 sobre 100 | 8.79–8.93:1 | ✅ |
-| Ambos | Marfil sobre botón de acento (Arcilla) | 5.82:1 | ✅ |
-| Ambos | Acento claro sobre fondo de la portada | 7.34:1 | ✅ |
+| Ambos | Marfil sobre botón de acento (Bronce) | 5.30:1 | ✅ |
+| Ambos | Acento claro (arena) sobre grafito | 8.17:1 | ✅ |
 
 ## Cómo cambiar un color
 

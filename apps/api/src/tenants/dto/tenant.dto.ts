@@ -39,7 +39,7 @@ export class UpdateTenantDto {
   // ── Identidad y contacto: "" o null borran el dato ──
   // (las transformaciones van de arriba abajo: EmptyToNull, al final, ve el texto ya recortado)
 
-  @ApiProperty({ required: false, nullable: true, example: '#1f3d38', description: 'Con contraste AA para texto blanco' })
+  @ApiProperty({ required: false, nullable: true, example: '#806646', description: 'Con contraste AA para texto blanco' })
   @IsOptional()
   @TrimLower()
   @Checked('brandColor', brandColorProblem)

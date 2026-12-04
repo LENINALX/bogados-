@@ -5,7 +5,8 @@
 /*
  * Tokens de color (R G B). Tailwind los lee en tailwind.config.ts.
  * Tema: sistema por defecto; data-theme="light" | "dark" en <html> lo fuerza.
- * Paleta Bogados: Pergamino, Marfil, Tinta, Pino, Arcilla y Salvia. Cada escala se genera
+ * Paleta Bogados (regla 60-30-10): Pergamino/Marfil 60 %, Grafito/Tinta 30 %, Bronce 10 %; Salvia, Arcilla,
+ * Ocre y Pizarra solo para estados. Cada escala se genera
  * mezclando el color base con Marfil (tonos claros) y con Tinta (oscuros), con contrastes
  * WCAG comprobados. Roles, valores y reglas de uso: docs/paleta-de-colores.md
  */
@@ -22,17 +23,17 @@
   --slate-800: 46 44 40;
   --slate-900: 23 21 17;
   --slate-950: 14 13 10;
-  --brand-50: 239 239 234;
-  --brand-100: 223 225 220;
-  --brand-200: 197 203 198;
-  --brand-300: 159 171 166;
-  --brand-400: 106 125 120;
-  --brand-500: 62 87 82;
-  --brand-600: 31 61 56;
-  --brand-700: 31 61 56;
-  --brand-800: 28 47 42;
-  --brand-900: 27 43 38;
-  --brand-950: 25 32 28;
+  --brand-50: 245 241 234;
+  --brand-100: 237 232 224;
+  --brand-200: 221 213 201;
+  --brand-300: 200 188 172;
+  --brand-400: 171 154 131;
+  --brand-500: 147 124 96;
+  --brand-600: 128 102 70;
+  --brand-700: 102 82 57;
+  --brand-800: 81 66 46;
+  --brand-900: 60 49 36;
+  --brand-950: 44 37 28;
   --red-50: 246 239 234;
   --red-100: 240 227 221;
   --red-200: 228 206 199;
@@ -107,12 +108,12 @@
   --raised: 252 250 245;
   --glass-edge: rgb(255 253 248 / 0.8);
   /*
-   * Acento Arcilla (#9C4A3C): igual en ambos temas (los bloques oscuros no lo redefinen).
-   * accent-light: la misma arcilla aclarada para texto sobre fondos oscuros (portada, login).
-   * accent-ink: texto sobre botones de acento (Marfil).
+   * Acento Bronce (#806646): igual en ambos temas, el mismo tono que brand-600.
+   * accent-light: bronce aclarado (arena) para texto sobre fondos oscuros (grafito).
+   * accent-ink: texto sobre botones de acento (Marfil). Blanco sobre bronce: 5.4:1.
    */
-  --accent: 156 74 60;
-  --accent-light: 214 145 122;
+  --accent: 128 102 70;
+  --accent-light: 205 183 150;
   --accent-ink: 252 250 245;
 
   /* Identidad de movimiento de la web pública (personalidad «premium») */
@@ -137,15 +138,15 @@
     --slate-800: 224 219 209;
     --slate-900: 244 239 228;
     --slate-950: 252 250 245;
-    --brand-50: 28 30 27;
-    --brand-100: 30 35 31;
-    --brand-200: 34 41 37;
-    --brand-300: 38 49 45;
-    --brand-400: 45 61 57;
-    --brand-500: 91 110 104;
-    --brand-600: 46 90 81;
-    --brand-700: 147 194 178;
-    --brand-800: 56 106 96;
+    --brand-50: 32 29 25;
+    --brand-100: 38 34 28;
+    --brand-200: 48 42 34;
+    --brand-300: 60 52 41;
+    --brand-400: 78 66 50;
+    --brand-500: 150 128 100;
+    --brand-600: 128 102 70;
+    --brand-700: 214 190 155;
+    --brand-800: 140 114 80;
     --brand-900: 248 244 236;
     --brand-950: 252 250 245;
     --red-50: 43 29 24;
@@ -236,15 +237,15 @@
   --slate-800: 224 219 209;
   --slate-900: 244 239 228;
   --slate-950: 252 250 245;
-  --brand-50: 28 30 27;
-  --brand-100: 30 35 31;
-  --brand-200: 34 41 37;
-  --brand-300: 38 49 45;
-  --brand-400: 45 61 57;
-  --brand-500: 91 110 104;
-  --brand-600: 46 90 81;
-  --brand-700: 147 194 178;
-  --brand-800: 56 106 96;
+  --brand-50: 32 29 25;
+  --brand-100: 38 34 28;
+  --brand-200: 48 42 34;
+  --brand-300: 60 52 41;
+  --brand-400: 78 66 50;
+  --brand-500: 150 128 100;
+  --brand-600: 128 102 70;
+  --brand-700: 214 190 155;
+  --brand-800: 140 114 80;
   --brand-900: 248 244 236;
   --brand-950: 252 250 245;
   --red-50: 43 29 24;
@@ -378,17 +379,17 @@
       disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+    @apply btn bg-brand-600 text-white hover:brightness-110;
     background-image: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 55%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.16),
-      0 1px 2px rgb(17 27 25 / 0.22),
-      0 6px 16px -8px rgb(var(--brand-700) / 0.5);
+      0 1px 2px rgb(23 21 17 / 0.22),
+      0 6px 16px -8px rgb(var(--brand-600) / 0.55);
   }
   .btn-primary:active:not(:disabled) {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.1),
-      0 0 0 rgb(17 27 25 / 0);
+      0 0 0 rgb(23 21 17 / 0);
   }
   .btn-secondary {
     @apply btn border border-slate-900/[0.14] bg-surface text-slate-700 shadow-[0_1px_1px_rgb(23_21_17/0.04)]
@@ -683,11 +684,11 @@
 }
 /* Campo con error: el rojo se mantiene al enfocarlo para que se vea qué corregir */
 .auth-form .input[aria-invalid="true"] {
-  border-color: rgb(220 38 38 / 0.6);
+  border-color: rgb(var(--red-600) / 0.6);
 }
 .auth-form .input[aria-invalid="true"]:focus {
-  border-color: rgb(220 38 38 / 0.85);
-  box-shadow: 0 0 0 3px rgb(220 38 38 / 0.14);
+  border-color: rgb(var(--red-600) / 0.85);
+  box-shadow: 0 0 0 3px rgb(var(--red-600) / 0.14);
 }
 /* Código de acceso: una casilla por dígito */
 .auth-form .input.otp-box {
@@ -727,9 +728,9 @@
   border-color: rgb(var(--slate-900) / 0.32);
 }
 .auth-form .otp-box.is-success {
-  border-color: rgb(16 185 129 / 0.7);
-  background: rgb(16 185 129 / 0.08);
-  color: rgb(4 120 87);
+  border-color: rgb(var(--emerald-600) / 0.7);
+  background: rgb(var(--emerald-600) / 0.08);
+  color: rgb(var(--emerald-700));
   transition:
     border-color 220ms ease,
     background-color 220ms ease;
@@ -951,31 +952,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .text-accent-adaptive {
     color: rgb(var(--accent-light));
-  }
-}
-
-/* ── Paleta del landing: neutra ───────────── */
-/* Solo en la web pública: el acento pasa de arcilla a bronce suave y la escala de marca a grafito,
-   así las maquetas de la app no meten verde ni rojo. La app conserva su paleta. */
-.landing {
-  --accent: 140 112 78;
-  --accent-light: 205 183 150;
-  --accent-ink: 252 250 245;
-  --brand-50: 243 241 237;
-  --brand-100: 234 231 225;
-  --brand-200: 214 209 200;
-  --brand-300: 186 180 170;
-  --brand-600: 41 38 34;
-  --brand-700: 60 56 50;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .landing {
-    --brand-50: 40 37 33;
-    --brand-100: 46 43 39;
-    --brand-200: 64 60 55;
-    --brand-300: 90 85 78;
-    --brand-600: 92 85 76;
-    --brand-700: 214 209 200;
   }
 }
 

@@ -107,7 +107,8 @@ export function CaseRequestDecision({
               v.reset();
             }}
             aria-pressed={decision === d}
-            className={`btn-sm ${decision === d ? "btn-primary" : "btn-secondary"}`}
+            // Opción elegida: estado seleccionado (no botón principal); la única acción principal es «enviar»
+            className={`btn-secondary btn-sm ${decision === d ? "border-brand-600 bg-brand-50 text-brand-800 hover:border-brand-600 hover:bg-brand-50" : ""}`}
           >
             {LABEL[d]}
           </button>

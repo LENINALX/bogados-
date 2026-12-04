@@ -53,7 +53,7 @@ export function contrastWithWhite(hex: string): number {
 
 /** Qué falla en un color de marca, o null si sirve. */
 export function brandColorProblem(value: string): string | null {
-  if (!HEX_COLOR.test(value)) return 'El color debe tener el formato #RRGGBB, por ejemplo #1f3d38';
+  if (!HEX_COLOR.test(value)) return 'El color debe tener el formato #RRGGBB, por ejemplo #806646';
   const ratio = contrastWithWhite(value);
   if (ratio < BRAND_MIN_CONTRAST) {
     return `El color es demasiado claro: el texto blanco encima no se leería bien (contraste ${ratio.toFixed(1)}:1, mínimo ${BRAND_MIN_CONTRAST}:1). Elige un tono más oscuro.`;

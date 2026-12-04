@@ -4,11 +4,11 @@
  */
 
 /** Color de Bogados: el que se usa si la firma no elige otro. */
-export const BOGADOS_BRAND = "#1f3d38";
+export const BOGADOS_BRAND = "#806646";
 
 /** Tonos oscuros con contraste de sobra para texto blanco. */
 export const BRAND_PRESETS = [
-  { value: "#1f3d38", label: "Pino (Bogados)" },
+  { value: "#806646", label: "Bronce (Bogados)" },
   { value: "#1e3a5f", label: "Azul marino" },
   { value: "#7a1f2b", label: "Burdeos" },
   { value: "#3f2d56", label: "Ciruela" },
@@ -34,7 +34,7 @@ export function contrastWithWhite(hex: string): number {
 
 export function brandColorProblem(value: string): string | null {
   if (!value) return null;
-  if (!HEX_COLOR.test(value)) return "El color debe tener el formato #RRGGBB, por ejemplo #1f3d38.";
+  if (!HEX_COLOR.test(value)) return "El color debe tener el formato #RRGGBB, por ejemplo #806646.";
   const ratio = contrastWithWhite(value);
   if (ratio < BRAND_MIN_CONTRAST) {
     return `Es demasiado claro: el texto blanco encima no se leería (contraste ${ratio.toFixed(1)}:1, mínimo ${BRAND_MIN_CONTRAST}:1). Elige un tono más oscuro.`;

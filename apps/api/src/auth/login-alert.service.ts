@@ -40,12 +40,12 @@ export function buildNewLoginEmail(d: {
     <p>Hola ${escapeHtml(d.name)},</p>
     <p>Se ha entrado en tu cuenta de <strong>${escapeHtml(d.tenantName)}</strong> desde un navegador que no habías usado:</p>
     <div style="margin:16px 0;padding:14px 16px;border:1px solid #d9d4c7;border-radius:10px;background:#faf8f3">
-      <p style="margin:0;font-weight:600;color:#1f3d38">${escapeHtml(origin)}</p>
+      <p style="margin:0;font-weight:600;color:#806646">${escapeHtml(origin)}</p>
       <p style="margin:4px 0 0;color:#555;font-size:13px">${escapeHtml(when)}</p>
     </div>
     <p>Si fuiste tú, no hace falta que hagas nada.</p>
     <p style="color:#9c4a3c">Si no, cambia tu contraseña ahora (se cerrarán las demás sesiones) y activa el código por email.</p>
-    <p><a href="${escapeHtml(d.securityUrl)}" style="display:inline-block;padding:10px 18px;background:#1f3d38;color:#fff;border-radius:8px;text-decoration:none">Revisar la seguridad de mi cuenta</a></p>
+    <p><a href="${escapeHtml(d.securityUrl)}" style="display:inline-block;padding:10px 18px;background:#806646;color:#fff;border-radius:8px;text-decoration:none">Revisar la seguridad de mi cuenta</a></p>
     <p style="color:#888;font-size:12px">${escapeHtml(d.tenantName)} · Bogados</p>`;
   return { subject: `Nuevo inicio de sesión en ${d.tenantName}`, text, html };
 }

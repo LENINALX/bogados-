@@ -47,7 +47,7 @@ function buildEmail(type: UserTokenType, d: EmailData, invitedBy?: string) {
   const html = `
     <p>Hola ${escapeHtml(d.name)},</p>
     <p>${escapeHtml(intro)}</p>
-    <p><a href="${escapeHtml(d.link)}" style="display:inline-block;padding:10px 18px;background:#1f3d38;color:#fff;border-radius:8px;text-decoration:none">
+    <p><a href="${escapeHtml(d.link)}" style="display:inline-block;padding:10px 18px;background:#806646;color:#fff;border-radius:8px;text-decoration:none">
       ${invite ? 'Activar mi cuenta' : 'Restablecer contraseña'}</a></p>
     <p style="color:#555;font-size:13px">${escapeHtml(validity)}<br>${escapeHtml(firmLine)}</p>
     <p style="color:#888;font-size:12px">Si el botón no funciona, copia este enlace: ${escapeHtml(d.link)}</p>`;
@@ -63,7 +63,7 @@ export function buildVerifyEmail(d: EmailData) {
   const html = `
     <p>Hola ${escapeHtml(d.name)},</p>
     <p>${escapeHtml(intro)}</p>
-    <p><a href="${escapeHtml(d.link)}" style="display:inline-block;padding:10px 18px;background:#1f3d38;color:#fff;border-radius:8px;text-decoration:none">Confirmar mi email</a></p>
+    <p><a href="${escapeHtml(d.link)}" style="display:inline-block;padding:10px 18px;background:#806646;color:#fff;border-radius:8px;text-decoration:none">Confirmar mi email</a></p>
     <p style="color:#555;font-size:13px">${escapeHtml(validity)}<br>${escapeHtml(firmLine)}</p>
     <p style="color:#888;font-size:12px">Si el botón no funciona, copia este enlace: ${escapeHtml(d.link)}</p>`;
   return { subject: `Confirma tu email para activar ${d.tenantName} en Bogados`, text, html };

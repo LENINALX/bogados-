@@ -89,7 +89,7 @@ export function buildLoginCodeEmail(d: {
   const html = `
     <p>Hola ${escapeHtml(d.name)},</p>
     <p>Tu código para entrar en <strong>${escapeHtml(d.tenantName)}</strong> es:</p>
-    <p style="margin:20px 0;font-size:32px;font-weight:700;letter-spacing:8px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#1f3d38">${escapeHtml(spaced)}</p>
+    <p style="margin:20px 0;font-size:32px;font-weight:700;letter-spacing:8px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#806646">${escapeHtml(spaced)}</p>
     <p style="color:#555;font-size:13px">Caduca en ${minutes} minutos. Desde: ${escapeHtml(origin)}.</p>
     <p style="color:#9c4a3c;font-size:13px">Si no has intentado entrar, alguien conoce tu contraseña: cámbiala cuanto antes y avisa a tu firma.</p>
     <p style="color:#888;font-size:12px">${escapeHtml(d.tenantName)} · Bogados</p>`;

@@ -14,7 +14,7 @@ export type MailMessage = {
 };
 
 /** Color con el que se escriben las plantillas; se sustituye por el de la firma. */
-export const BOGADOS_BRAND = '#1f3d38';
+export const BOGADOS_BRAND = '#806646';
 
 export type FirmBranding = {
   name: string;

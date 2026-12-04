@@ -42,12 +42,12 @@ export function buildWelcomeEmail(d: { name: string; firmName: string; slug: str
     <p><strong>${escapeHtml(d.firmName)}</strong> ya tiene su despacho en Bogados. Eres su administrador.</p>
     <div style="margin:18px 0;padding:14px 18px;border:1px solid #e1dccf;background:#f4efe4;border-radius:10px">
       <p style="margin:0;color:#555;font-size:13px">Código de firma</p>
-      <p style="margin:4px 0 0;font-size:22px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;color:#1f3d38">${escapeHtml(d.slug)}</p>
+      <p style="margin:4px 0 0;font-size:22px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;color:#806646">${escapeHtml(d.slug)}</p>
       <p style="margin:6px 0 0;color:#555;font-size:13px">Lo necesitáis tú y tu equipo para iniciar sesión.</p>
     </div>
     <p style="margin-bottom:4px"><strong>Primeros pasos</strong></p>
     <ol style="margin-top:0;padding-left:20px;color:#333">${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-    <p><a href="${escapeHtml(d.loginUrl)}" style="display:inline-block;padding:10px 18px;background:#1f3d38;color:#fff;border-radius:8px;text-decoration:none">Entrar en Bogados</a></p>
+    <p><a href="${escapeHtml(d.loginUrl)}" style="display:inline-block;padding:10px 18px;background:#806646;color:#fff;border-radius:8px;text-decoration:none">Entrar en Bogados</a></p>
     <p style="color:#888;font-size:12px">Bogados · gestión legal para firmas de Ecuador</p>`;
   return { subject: `Tu despacho ${d.firmName} ya está en Bogados`, text, html };
 }
