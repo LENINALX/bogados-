@@ -124,6 +124,39 @@ describe('computeSlots', () => {
     expect(computeSlots({ ...base, blocks: short })).toEqual([]);
   });
 
+  describe('disponibilidad por fechas', () => {
+    it('una fecha con franjas propias sustituye a la semanal ese día', () => {
+      const dateBlocks = new Map([['2026-10-05', [{ startMin: 15 * 60, endMin: 17 * 60 }]]]);
+      expect(iso(computeSlots({ ...base, dateBlocks }))).toEqual([
+        '2026-10-05T20:00:00.000Z', // 15:00 local
+        '2026-10-05T21:00:00.000Z', // 16:00 local
+      ]);
+    });
+
+    it('una fecha sin franjas = ese día no atiende', () => {
+      const dateBlocks = new Map([['2026-10-05', []]]);
+      expect(computeSlots({ ...base, dateBlocks })).toEqual([]);
+    });
+
+    it('abre un día sin horario semanal (sábado)', () => {
+      const dateBlocks = new Map([['2026-10-10', [{ startMin: 9 * 60, endMin: 10 * 60 }]]]);
+      expect(iso(computeSlots({ ...base, fromYmd: '2026-10-10', dateBlocks }))).toEqual(['2026-10-10T14:00:00.000Z']);
+    });
+
+    it('en un feriado manda la fecha concreta; sin ella, el feriado cierra', () => {
+      const closedDays = new Set(['2026-10-05']);
+      expect(computeSlots({ ...base, closedDays })).toEqual([]);
+      const dateBlocks = new Map([['2026-10-05', [{ startMin: 9 * 60, endMin: 10 * 60 }]]]);
+      expect(iso(computeSlots({ ...base, closedDays, dateBlocks }))).toEqual(['2026-10-05T14:00:00.000Z']);
+    });
+
+    it('las demás fechas siguen con la semanal', () => {
+      const dateBlocks = new Map([['2026-10-05', []]]);
+      const slots = computeSlots({ ...base, fromYmd: '2026-10-05', days: 8, dateBlocks });
+      expect(iso(slots)[0]).toBe('2026-10-12T14:00:00.000Z'); // el lunes siguiente
+    });
+  });
+
   it('recorre varios días y solo usa los días con disponibilidad', () => {
     const slots = computeSlots({ ...base, fromYmd: '2026-10-04', days: 8 }); // dom 4 → dom 11
     expect(slots).toHaveLength(3); // solo el lunes 5 (el lunes 12 queda fuera)

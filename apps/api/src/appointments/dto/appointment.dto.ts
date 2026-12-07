@@ -46,6 +46,39 @@ export class SetAvailabilityDto {
   blocks!: AvailabilityBlockDto[];
 }
 
+/** Franja de un día concreto (hora local de la firma) */
+export class DayBlockDto {
+  @ApiProperty({ example: '09:00' })
+  @Matches(HHMM, { message: 'start debe tener formato HH:MM' })
+  start!: string;
+
+  @ApiProperty({ example: '13:00' })
+  @Matches(HHMM, { message: 'end debe tener formato HH:MM' })
+  end!: string;
+}
+
+/** Disponibilidad de una fecha: sustituye a la semanal ese día. Sin franjas = ese día no atiende. */
+export class SetDateAvailabilityDto {
+  @ApiProperty({ type: [DayBlockDto], description: 'Vacío = ese día no atiende' })
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => DayBlockDto)
+  blocks!: DayBlockDto[];
+}
+
+export class DateAvailabilityQueryDto {
+  @ApiPropertyOptional({ description: 'Primer día (YYYY-MM-DD). Por defecto, hoy en la hora de la firma.' })
+  @IsOptional()
+  @IsYmd('from')
+  from?: string;
+
+  @ApiPropertyOptional({ description: 'Último día incluido (YYYY-MM-DD). Por defecto, 90 días después de «from».' })
+  @IsOptional()
+  @IsYmd('to')
+  to?: string;
+}
+
 export class SlotsQueryDto {
   @ApiProperty()
   @IsId('El abogado')

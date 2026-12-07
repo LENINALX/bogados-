@@ -6,6 +6,7 @@ import { AppointmentList } from "./AppointmentList";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { BookAppointmentForm } from "./BookAppointmentForm";
 import { NewAppointmentForm } from "./NewAppointmentForm";
+import { CalendarProvider } from "./calendar/CalendarContext";
 
 type Option = { id: string; name: string };
 
@@ -29,9 +30,17 @@ export function StaffAgenda(props: {
   cases: { id: string; title: string; clientId: string | null }[];
   /** Calendario mensual pintado en el servidor: si llega, sustituye a la lista */
   calendar?: ReactNode;
+  /** Hoy en la hora de la firma, «AAAA-MM-DD» */
+  today: string;
+  /** Días visibles del calendario desde hoy: se muestran sus huecos libres (null = ninguno) */
+  calendarRange?: { from: string; to: string } | null;
 }) {
   const list = useListRefresh();
   const router = useRouter();
+  // Día (y hueco) elegido en el calendario: abre «Programar cita» ahí (key distingue dos clics iguales)
+  const [prefill, setPrefill] = useState<{ day: string; key: number; startsAt?: string } | null>(null);
+  // Fecha con horario propio pulsada en el calendario: se abre en «Mi disponibilidad»
+  const [editDate, setEditDate] = useState<{ day: string; key: number } | null>(null);
   // El calendario viene del servidor: al crear una cita hay que volver a pedirlo
   const refresh = (createdId?: string | null) => {
     list.refresh(createdId);
@@ -41,7 +50,23 @@ export function StaffAgenda(props: {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2">
-        {props.calendar ?? (
+        {props.calendar ? (
+          <CalendarProvider
+            timeZone={props.timeZone}
+            today={props.today}
+            newLabel="Programar cita"
+            onNewDay={(day) => setPrefill({ day, key: Date.now() })}
+            availability={
+              props.calendarRange
+                ? { lawyerId: props.currentUserId, ...props.calendarRange, reloadKey: list.reloadKey }
+                : undefined
+            }
+            onPickSlot={(day, startsAt) => setPrefill({ day, startsAt, key: Date.now() })}
+            onEditDate={(day) => setEditDate({ day, key: Date.now() })}
+          >
+            {props.calendar}
+          </CalendarProvider>
+        ) : (
           <AppointmentList
             mode="staff"
             timeZone={props.timeZone}
@@ -58,8 +83,14 @@ export function StaffAgenda(props: {
           cases={props.cases}
           timeZone={props.timeZone}
           onCreated={refresh}
+          prefill={prefill}
         />
-        <AvailabilityEditor lawyerId={props.currentUserId} onSaved={() => refresh()} />
+        <AvailabilityEditor
+          lawyerId={props.currentUserId}
+          today={props.today}
+          onSaved={() => refresh()}
+          editDate={editDate}
+        />
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarX, Check, Clock } from "lucide-react";
 import { nestFetch } from "@/lib/nest-api";
 import { SlotsResponse, formatDay, formatTime, groupByDay } from "@/lib/appointments";
@@ -22,24 +22,36 @@ export function SlotPicker({
   value,
   onChange,
   reloadKey = 0,
+  preferred = null,
+  onPreferredMissing,
 }: {
   lawyerId: string;
   value: string | null;
   onChange: (startsAt: string | null) => void;
   /** Cambiarlo fuerza a recargar (p. ej. tras reservar) */
   reloadKey?: number;
+  /**
+   * Elegido en el calendario: se abre en ese día («AAAA-MM-DD») y, si llega `startsAt`, con ese
+   * hueco marcado. `key` cambia en cada clic.
+   */
+  preferred?: { day: string; key: number; startsAt?: string } | null;
+  /** Ese día no tiene huecos libres */
+  onPreferredMissing?: () => void;
 }) {
   const [data, setData] = useState<SlotsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Primer día pedido a la API: por defecto hoy; un día del calendario más lejano se pide desde él
+  const [fromDay, setFromDay] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setData(null);
     setError(null);
     onChange(null);
-    nestFetch<SlotsResponse>(`/appointments/slots?lawyerId=${encodeURIComponent(lawyerId)}&days=${DAYS_AHEAD}`)
+    const from = fromDay ? `&from=${fromDay}` : "";
+    nestFetch<SlotsResponse>(`/appointments/slots?lawyerId=${encodeURIComponent(lawyerId)}&days=${DAYS_AHEAD}${from}`)
       .then((res) => {
         if (cancelled) return;
         setData(res);
@@ -51,10 +63,44 @@ export function SlotPicker({
     };
     // onChange se omite a propósito: solo se limpia al cambiar de abogado o recargar
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lawyerId, reloadKey, attempt]);
+  }, [lawyerId, reloadKey, attempt, fromDay]);
 
   const groups = useMemo(() => (data ? groupByDay(data.slots, data.timeZone) : []), [data]);
   const selected = groups.find((g) => g.day === day);
+
+  // Día pedido desde el calendario: se aplica una vez por clic, cuando ya hay horarios cargados
+  const appliedKey = useRef<number | null>(null);
+  const dayRail = useRef<HTMLDivElement>(null);
+  const scrollToDay = useRef<string | null>(null);
+
+  // La fila de días se desplaza en horizontal: llevar el día elegido a la vista (sin mover la página)
+  useEffect(() => {
+    const rail = dayRail.current;
+    if (!rail || !day || scrollToDay.current !== day) return;
+    scrollToDay.current = null;
+    const btn = rail.querySelector<HTMLElement>(`[data-day="${day}"]`);
+    if (btn) rail.scrollTo({ left: btn.offsetLeft - (rail.clientWidth - btn.clientWidth) / 2, behavior: "smooth" });
+  }, [day]);
+  useEffect(() => {
+    if (!preferred || !data || appliedKey.current === preferred.key) return;
+    const group = groups.find((g) => g.day === preferred.day);
+    if (!group && fromDay !== preferred.day) {
+      // Puede estar fuera de las semanas cargadas: pedir los huecos a partir de ese día
+      setFromDay(preferred.day);
+      return;
+    }
+    appliedKey.current = preferred.key;
+    if (group) {
+      setDay(preferred.day);
+      const slot = preferred.startsAt && group.items.find((s) => s.startsAt === preferred.startsAt);
+      onChange(slot ? slot.startsAt : null);
+      scrollToDay.current = preferred.day;
+    } else {
+      onPreferredMissing?.();
+    }
+    // Callbacks fuera a propósito: solo reacciona a un clic nuevo o a la carga de horarios
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preferred?.key, data, groups, fromDay]);
 
   if (error) return <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />;
   if (!data) {
@@ -92,7 +138,8 @@ export function SlotPicker({
     <div className="space-y-3">
       {/* Desplazamiento horizontal en móvil; el margen negativo deja ver que hay más días */}
       <div
-        className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1.5 pt-0.5 [scrollbar-width:thin]"
+        ref={dayRail}
+        className="relative -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1.5 pt-0.5 [scrollbar-width:thin]"
         role="radiogroup"
         aria-label="Día"
         onKeyDown={onRadioGroupKeyDown}
@@ -103,6 +150,7 @@ export function SlotPicker({
           return (
             <button
               key={g.day}
+              data-day={g.day}
               type="button"
               role="radio"
               aria-checked={active}

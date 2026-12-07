@@ -12,23 +12,23 @@ import { APPOINTMENT_TONE, Badge } from "./staff/primitives";
 import { LIMITS, clean } from "@/lib/validation";
 import { CharCount, countId } from "./form/FieldError";
 
-type Action = "confirmada" | "cancelada" | "completada";
-type Mode = "staff" | "client";
+export type Action = "confirmada" | "cancelada" | "completada";
+export type Mode = "staff" | "client";
 
-const DONE_MESSAGE: Record<Action, string> = {
+export const DONE_MESSAGE: Record<Action, string> = {
   confirmada: "Cita confirmada · el cliente recibirá un email",
   cancelada: "Cita cancelada",
   completada: "Cita marcada como completada",
 };
 
-const ACTION_LABEL: Record<Action, string> = {
+export const ACTION_LABEL: Record<Action, string> = {
   confirmada: "Confirmar",
   cancelada: "Cancelar cita",
   completada: "Marcar completada",
 };
 
 /** Botón principal del panel de confirmación, y su texto mientras se guarda */
-const CONFIRM_LABEL: Record<Action, { idle: string; busy: string }> = {
+export const CONFIRM_LABEL: Record<Action, { idle: string; busy: string }> = {
   confirmada: { idle: "Confirmar cita", busy: "Confirmando…" },
   cancelada: { idle: "Sí, cancelar la cita", busy: "Cancelando…" },
   completada: { idle: "Marcar completada", busy: "Guardando…" },
@@ -38,7 +38,7 @@ const CONFIRM_LABEL: Record<Action, { idle: string; busy: string }> = {
 const FLASH_MS = 1900;
 
 /** Acciones posibles según quién mira y el estado (mismas reglas que la API). */
-function actionsFor(a: Appointment, mode: Mode, now: number): Action[] {
+export function actionsFor(a: Pick<Appointment, "startsAt" | "status">, mode: Mode, now: number): Action[] {
   const started = new Date(a.startsAt).getTime() <= now;
   const active = a.status === "pendiente" || a.status === "confirmada";
   if (mode === "client") return active && !started ? ["cancelada"] : [];

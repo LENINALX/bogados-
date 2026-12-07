@@ -52,6 +52,12 @@ function setup() {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     },
+    // Sin fechas concretas por defecto: rige la semanal
+    availabilityDate: {
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
+    },
     appointment: {
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn(async ({ data }) => ({
@@ -114,6 +120,90 @@ describe('AppointmentsService', () => {
       expect(t.prisma.availability.createMany).toHaveBeenCalledWith({
         data: [{ weekday: 1, startMin: 540, endMin: 780, tenantId: 't1', lawyerId: 'law1' }],
       });
+    });
+  });
+
+  describe('disponibilidad por fechas', () => {
+    const MONDAY = '2026-10-05';
+    const dateRow = (date: string, startMin: number | null, endMin: number | null) => ({
+      date: new Date(`${date}T00:00:00.000Z`),
+      startMin,
+      endMin,
+    });
+
+    it('fija una fecha con franjas (minutos locales) reemplazando lo anterior de ese día', async () => {
+      const res = await t.service.setDateAvailability(
+        'law1',
+        MONDAY,
+        { blocks: [{ start: '15:00', end: '17:00' }] },
+        lawyer,
+        NOW,
+      );
+      const where = { tenantId: 't1', lawyerId: 'law1', date: new Date(`${MONDAY}T00:00:00.000Z`) };
+      expect(t.prisma.availabilityDate.deleteMany).toHaveBeenCalledWith({ where });
+      expect(t.prisma.availabilityDate.createMany).toHaveBeenCalledWith({
+        data: [{ ...where, startMin: 900, endMin: 1020 }],
+      });
+      expect(res).toEqual({ date: MONDAY, blocks: [{ start: '15:00', end: '17:00' }] });
+    });
+
+    it('sin franjas guarda el día como «no atiende»', async () => {
+      await t.service.setDateAvailability('law1', MONDAY, { blocks: [] }, lawyer, NOW);
+      expect(t.prisma.availabilityDate.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ startMin: null, endMin: null })],
+      });
+    });
+
+    it('rechaza días pasados, fechas inválidas y franjas solapadas', async () => {
+      await expect(t.service.setDateAvailability('law1', '2026-09-30', { blocks: [] }, lawyer, NOW)).rejects.toThrow(
+        'pasado',
+      );
+      await expect(t.service.setDateAvailability('law1', '2026-02-30', { blocks: [] }, lawyer, NOW)).rejects.toThrow(
+        BadRequestException,
+      );
+      const overlap = [
+        { start: '09:00', end: '12:00' },
+        { start: '11:00', end: '13:00' },
+      ];
+      await expect(t.service.setDateAvailability('law1', MONDAY, { blocks: overlap }, lawyer, NOW)).rejects.toThrow(
+        'solapan',
+      );
+      expect(t.prisma.availabilityDate.createMany).not.toHaveBeenCalled();
+    });
+
+    it('un abogado no edita las fechas de otro (ni las quita)', async () => {
+      await expect(t.service.setDateAvailability('law1', MONDAY, { blocks: [] }, otherLawyer, NOW)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(t.service.clearDateAvailability('law1', MONDAY, otherLawyer, NOW)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('lista agrupando por fecha; el día sin franjas sale con blocks vacío', async () => {
+      t.prisma.availabilityDate.findMany.mockResolvedValue([
+        dateRow('2026-10-03', 540, 600),
+        dateRow('2026-10-03', 660, 720),
+        dateRow(MONDAY, null, null),
+      ]);
+      const res = await t.service.getDateAvailability('law1', {}, lawyer, NOW);
+      expect(res).toEqual([
+        { date: '2026-10-03', blocks: [{ start: '09:00', end: '10:00' }, { start: '11:00', end: '12:00' }] },
+        { date: MONDAY, blocks: [] },
+      ]);
+    });
+
+    it('los huecos usan la fecha concreta en vez de la semanal', async () => {
+      t.prisma.availabilityDate.findMany.mockResolvedValue([dateRow(MONDAY, 900, 960)]);
+      const res = await t.service.slots({ lawyerId: 'law1', from: MONDAY, days: 1 }, client, NOW);
+      expect(res.slots.map((s) => s.startsAt)).toEqual(['2026-10-05T20:00:00.000Z']); // 15:00 local
+    });
+
+    it('el cliente no puede reservar un hueco semanal en un día marcado «no atiende»', async () => {
+      t.prisma.availabilityDate.findMany.mockResolvedValue([dateRow(MONDAY, null, null)]);
+      await expect(t.service.create({ lawyerId: 'law1', startsAt: MONDAY_9 }, client, NOW)).rejects.toThrow(
+        'disponibilidad',
+      );
     });
   });
 

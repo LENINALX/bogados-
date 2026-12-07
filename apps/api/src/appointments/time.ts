@@ -5,6 +5,8 @@
  */
 
 export type Block = { weekday: number; startMin: number; endMin: number };
+/** Franja de un día concreto (sin día de la semana) */
+export type DayBlock = { startMin: number; endMin: number };
 export type Interval = { startsAt: Date; endsAt: Date };
 
 const MINUTES_IN_DAY = 24 * 60;
@@ -110,16 +112,22 @@ export function computeSlots(params: {
   now: Date;
   /** Días sin atención (feriados de la firma), AAAA-MM-DD */
   closedDays?: ReadonlySet<string>;
+  /**
+   * Disponibilidad de días concretos (AAAA-MM-DD): sustituye a la semanal ese día, también en
+   * un feriado (el abogado decidió atender). Una lista vacía = ese día no atiende.
+   */
+  dateBlocks?: ReadonlyMap<string, readonly DayBlock[]>;
 }): Interval[] {
-  const { blocks, busy, fromYmd, days, timeZone, slotMinutes, now, closedDays } = params;
+  const { blocks, busy, fromYmd, days, timeZone, slotMinutes, now, closedDays, dateBlocks } = params;
   const slots: Interval[] = [];
   for (let i = 0; i < days; i++) {
     const ymd = addDaysYmd(fromYmd, i);
-    if (closedDays?.has(ymd)) continue;
+    const special = dateBlocks?.get(ymd);
+    if (!special && closedDays?.has(ymd)) continue;
     const weekday = weekdayOfYmd(ymd);
-    const dayBlocks = blocks
-      .filter((b) => b.weekday === weekday)
-      .sort((a, b) => a.startMin - b.startMin);
+    const dayBlocks = [...(special ?? blocks.filter((b) => b.weekday === weekday))].sort(
+      (a, b) => a.startMin - b.startMin,
+    );
     for (const block of dayBlocks) {
       for (let m = block.startMin; m + slotMinutes <= block.endMin; m += slotMinutes) {
         const slot = {

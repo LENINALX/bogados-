@@ -68,6 +68,7 @@ model Tenant {
   activityEvents ActivityEvent[]
   tasks          CaseTask[]
   availability   Availability[]
+  availabilityDates AvailabilityDate[]
   appointments   Appointment[]
   holidays       Holiday[]
   loginEvents    LoginEvent[]
@@ -108,6 +109,7 @@ model User {
   loginChallenges      LoginChallenge[]
   revokedTokens        RevokedToken[]
   availability        Availability[]
+  availabilityDates    AvailabilityDate[]
   appointmentsAsLawyer Appointment[]    @relation("AppointmentLawyer")
   appointmentsAsClient Appointment[]    @relation("AppointmentClient")
   movementsAuthored    ProcessMovement[] @relation("MovementAuthor")
@@ -306,6 +308,25 @@ model Availability {
   lawyer User   @relation(fields: [lawyerId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, lawyerId])
+}
+
+/// Disponibilidad de un día concreto (hora local de la firma). Si un día tiene filas aquí,
+/// sustituyen a la disponibilidad semanal ese día. Una fila sin franja (startMin y endMin nulos)
+/// significa que ese día el abogado no atiende.
+model AvailabilityDate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  lawyerId  String
+  date      DateTime @db.Date
+  /// Minutos desde las 00:00; nulos = día sin atención
+  startMin  Int?
+  endMin    Int?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lawyer User   @relation(fields: [lawyerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, lawyerId, date])
 }
 
 model Appointment {

@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { AppointmentsService } from './appointments.service';
 import {
   CreateAppointmentDto,
+  DateAvailabilityQueryDto,
+  SetDateAvailabilityDto,
   ListAppointmentsQueryDto,
   SetAvailabilityDto,
   SlotsQueryDto,
@@ -38,6 +40,39 @@ export class AppointmentsController {
     @CurrentUser() user: JwtPayloadUser,
   ) {
     return this.appointments.setAvailability(id, dto, user);
+  }
+
+  @Get('lawyers/:id/availability/dates')
+  @ApiOperation({ summary: 'Disponibilidad por fechas concretas (sustituye a la semanal esos días)' })
+  getDateAvailability(
+    @Param('id', ParseIdPipe) id: string,
+    @Query() query: DateAvailabilityQueryDto,
+    @CurrentUser() user: JwtPayloadUser,
+  ) {
+    return this.appointments.getDateAvailability(id, query, user);
+  }
+
+  @Put('lawyers/:id/availability/dates/:date')
+  @Roles(Role.ADMIN, Role.ABOGADO)
+  @ApiOperation({ summary: 'Fijar la disponibilidad de una fecha (sin franjas = ese día no atiende)' })
+  setDateAvailability(
+    @Param('id', ParseIdPipe) id: string,
+    @Param('date') date: string,
+    @Body() dto: SetDateAvailabilityDto,
+    @CurrentUser() user: JwtPayloadUser,
+  ) {
+    return this.appointments.setDateAvailability(id, date, dto, user);
+  }
+
+  @Delete('lawyers/:id/availability/dates/:date')
+  @Roles(Role.ADMIN, Role.ABOGADO)
+  @ApiOperation({ summary: 'Quitar la disponibilidad de una fecha: vuelve a regir la semanal' })
+  clearDateAvailability(
+    @Param('id', ParseIdPipe) id: string,
+    @Param('date') date: string,
+    @CurrentUser() user: JwtPayloadUser,
+  ) {
+    return this.appointments.clearDateAvailability(id, date, user);
   }
 
   @Get('appointments/lawyers')

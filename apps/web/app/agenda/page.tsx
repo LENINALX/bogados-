@@ -8,7 +8,7 @@ import { StaffAgenda } from "@/components/AgendaBoard";
 import { MonthCalendar } from "@/components/calendar/MonthCalendar";
 import { ViewToggle, parseView } from "@/components/calendar/ViewToggle";
 import { dayKey } from "@/lib/appointments";
-import { formatMonthParam, parseMonth, shiftMonth, visibleRange, type YearMonth } from "@/lib/calendar";
+import { formatMonthParam, monthWeeks, parseMonth, shiftMonth, visibleRange, type YearMonth } from "@/lib/calendar";
 import { appointmentEvents, holidayMap, taskEvents } from "@/lib/calendar-events";
 
 export default async function AgendaPage({
@@ -50,6 +50,14 @@ export default async function AgendaPage({
 
   const calendar = view === "calendario" ? await agendaCalendar() : undefined;
 
+  // Días visibles del calendario desde hoy: en ellos se muestran los huecos libres
+  const todayYmd = dayKey(new Date().toISOString(), tenant.timezone);
+  const weeks = monthWeeks(parseMonth(searchParams.mes, tenant.timezone));
+  const gridFrom = weeks[0][0];
+  const gridTo = weeks[weeks.length - 1][6];
+  const calendarRange =
+    view === "calendario" && gridTo >= todayYmd ? { from: gridFrom > todayYmd ? gridFrom : todayYmd, to: gridTo } : null;
+
   /** Citas y plazos del mes, con las mismas reglas de visibilidad que la API. */
   async function agendaCalendar() {
     const now = new Date();
@@ -74,6 +82,9 @@ export default async function AgendaPage({
         select: {
           id: true,
           startsAt: true,
+          endsAt: true,
+          reason: true,
+          note: true,
           status: true,
           client: { select: { name: true } },
           lawyer: { select: { name: true } },
@@ -89,6 +100,8 @@ export default async function AgendaPage({
           title: true,
           dueAt: true,
           done: true,
+          termDays: true,
+          notifiedOn: true,
           case: { select: { id: true, title: true } },
           assignee: { select: { name: true } },
         },
@@ -134,6 +147,7 @@ export default async function AgendaPage({
             { tone: "slate", label: "Cancelada o hecho" },
           ]}
           emptyHint="No hay citas ni plazos este mes."
+          showUpcomingDays
         />
       </div>
     );
@@ -159,6 +173,8 @@ export default async function AgendaPage({
           clients={clients}
           cases={cases}
           calendar={calendar}
+          today={todayYmd}
+          calendarRange={calendarRange}
         />
       </main>
     </StaffLayout>

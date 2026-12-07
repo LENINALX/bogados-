@@ -54,7 +54,9 @@ describe("appointmentEvents", () => {
         {
           id: "a1",
           startsAt: new Date("2026-12-14T14:00:00Z"),
+          endsAt: new Date("2026-12-14T15:00:00Z"),
           status: "confirmada" as const,
+          reason: "Revisar contrato",
           client: { name: "Ana" },
           lawyer: { name: "Luis" },
           case: kase,
@@ -62,6 +64,7 @@ describe("appointmentEvents", () => {
         {
           id: "a2",
           startsAt: new Date("2026-12-14T16:00:00Z"),
+          endsAt: new Date("2026-12-14T17:00:00Z"),
           status: "cancelada" as const,
           client: { name: "Bea" },
           lawyer: { name: "Luis" },
@@ -74,6 +77,51 @@ describe("appointmentEvents", () => {
     expect(withCase).toMatchObject({ day: "2026-12-14", time: "09:00", tone: "emerald", href: "/casos/c1" });
     expect(withCase.detail).toBe("Pérez c. Gómez · con Luis · Confirmada");
     expect(cancelled).toMatchObject({ struck: true, tone: "slate", href: undefined });
+    // Lo que necesita el panel de detalle, serializable
+    expect(withCase.data).toEqual({
+      kind: "cita",
+      id: "a1",
+      startsAt: "2026-12-14T14:00:00.000Z",
+      endsAt: "2026-12-14T15:00:00.000Z",
+      status: "confirmada",
+      clientName: "Ana",
+      lawyerName: "Luis",
+      case: kase,
+      reason: "Revisar contrato",
+      note: null,
+    });
+  });
+});
+
+describe("taskEvents: datos del panel", () => {
+  it("incluye el término procesal con la fecha de notificación en «AAAA-MM-DD»", () => {
+    const [e] = taskEvents(
+      [
+        {
+          id: "t1",
+          title: "Contestar",
+          dueAt: new Date("2026-12-10T04:30:00Z"),
+          done: false,
+          case: kase,
+          assignee: { name: "Luis" },
+          termDays: 3,
+          notifiedOn: new Date("2026-12-04T00:00:00Z"),
+        },
+      ],
+      TZ,
+      NOW,
+    );
+    expect(e.data).toEqual({
+      kind: "plazo",
+      id: "t1",
+      title: "Contestar",
+      dueAt: "2026-12-10T04:30:00.000Z",
+      done: false,
+      case: kase,
+      assigneeName: "Luis",
+      termDays: 3,
+      notifiedOn: "2026-12-04",
+    });
   });
 });
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { CalendarPlus, Plus, X } from "lucide-react";
 import { nestFetch } from "@/lib/nest-api";
-import { zonedLocalToIso } from "@/lib/appointments";
+import { formatTime, zonedLocalToIso } from "@/lib/appointments";
 import { SlotPicker } from "./SlotPicker";
 import { LIMITS, Schema, clean, rules } from "@/lib/validation";
 import { FormMessage, Spinner, errorMessage } from "./ui";
@@ -28,6 +28,7 @@ export function NewAppointmentForm({
   cases,
   timeZone,
   onCreated,
+  prefill = null,
 }: {
   currentUserId: string;
   /** Zona horaria de la firma: «Otro horario» se interpreta en ella, no en la del navegador */
@@ -38,8 +39,15 @@ export function NewAppointmentForm({
   cases: { id: string; title: string; clientId: string | null }[];
   /** Recibe el id de la cita creada (la lista la señala con un destello) */
   onCreated: (createdId?: string | null) => void;
+  /** Día elegido en el calendario: abre el formulario en ese día. `key` cambia en cada clic */
+  prefill?: { day: string; key: number; startsAt?: string } | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [manualDefault, setManualDefault] = useState<string | undefined>(undefined);
+  const [focusKey, setFocusKey] = useState<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [lawyerId, setLawyerId] = useState(currentUserId);
   const [clientId, setClientId] = useState("");
   const [manual, setManual] = useState(false);
@@ -65,6 +73,27 @@ export function NewAppointmentForm({
   };
   const v = useFieldErrors<Field>(schema, ORDER, (k) => IDS[k]);
   const { errors } = v;
+
+  // Desde el calendario: abrir en ese día, llevarlo a la vista y poner el foco en el formulario
+  useEffect(() => {
+    if (!prefill) return;
+    setOpen(true);
+    setManual(false);
+    setNotice(null);
+    setManualDefault(`${prefill.day}T${prefill.startsAt ? formatTime(prefill.startsAt, timeZone) : "09:00"}`);
+    setFocusKey(prefill.key);
+    v.reset();
+    // Solo reacciona a un clic nuevo en el calendario
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill?.key]);
+
+  // Ya abierto (el formulario existe en el DOM): llevarlo a la vista y poner el foco en su título
+  useEffect(() => {
+    if (!open || focusKey === null) return;
+    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    headingRef.current?.focus({ preventScroll: true });
+    setFocusKey(null);
+  }, [open, focusKey]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -120,9 +149,9 @@ export function NewAppointmentForm({
   const clientCases = cases.filter((c) => c.clientId === clientId);
 
   return (
-    <section className="card">
+    <section ref={sectionRef} className="card scroll-mt-6">
       <div className="card-header">
-        <h2 className="card-title flex items-center gap-2">
+        <h2 ref={headingRef} tabIndex={-1} className="card-title flex items-center gap-2 focus:outline-none">
           <CalendarPlus className="h-4 w-4 text-slate-500" aria-hidden />
           Programar cita
         </h2>
@@ -188,17 +217,26 @@ export function NewAppointmentForm({
             checked={manual}
             onChange={(e) => {
               setManual(e.target.checked);
+              setNotice(null);
               v.reset();
             }}
           />
           Otro horario (fuera de la disponibilidad)
         </label>
+        {notice && (
+          <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900 ring-1 ring-amber-200/70">
+            {notice}
+          </p>
+        )}
         {manual ? (
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="na-at" className="label">Fecha y hora</label>
               <input
                 id="na-at"
+                // Al venir del calendario, la fecha llega puesta (key: cambia el valor inicial)
+                key={manualDefault ?? "vacio"}
+                defaultValue={manualDefault}
                 name="manualAt"
                 type="datetime-local"
                 required
@@ -236,6 +274,13 @@ export function NewAppointmentForm({
                 v.change("slot", slot ?? "");
               }}
               reloadKey={reloadKey}
+              preferred={prefill}
+              onPreferredMissing={() => {
+                // Ese día no hay huecos libres: se pasa a «Otro horario» con la fecha ya puesta
+                setManual(true);
+                v.reset();
+                setNotice("Ese día no hay horarios libres en la disponibilidad: indica la hora a mano.");
+              }}
             />
             <FieldError id={IDS.slot} error={errors.slot} />
           </div>

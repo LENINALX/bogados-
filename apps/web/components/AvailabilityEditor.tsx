@@ -8,13 +8,26 @@ import { ErrorState, FormMessage, ListSkeleton, Spinner, errorMessage } from "./
 import { useToast } from "./Toaster";
 import { LIMITS, checkTimeBlocks } from "@/lib/validation";
 import { FieldError, INVALID_INPUT, fieldA11y } from "./form/FieldError";
+import { DateAvailabilityEditor } from "./DateAvailabilityEditor";
 
 type Block = { weekday: number; start: string; end: string };
 
 /** Orden de lunes a domingo para mostrar */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-export function AvailabilityEditor({ lawyerId, onSaved }: { lawyerId: string; onSaved?: () => void }) {
+export function AvailabilityEditor({
+  lawyerId,
+  today,
+  onSaved,
+  editDate = null,
+}: {
+  lawyerId: string;
+  /** Hoy en la hora de la firma, «AAAA-MM-DD» */
+  today: string;
+  onSaved?: () => void;
+  /** Fecha pulsada en el calendario: se abre en «Fechas concretas» */
+  editDate?: { day: string; key: number } | null;
+}) {
   const [blocks, setBlocks] = useState<Block[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -83,7 +96,7 @@ export function AvailabilityEditor({ lawyerId, onSaved }: { lawyerId: string; on
       </div>
       <div className="space-y-3 px-4 py-4 sm:px-5">
         <p className="text-[13px] leading-relaxed text-slate-500">
-          Franjas semanales en las que los clientes pueden pedirte cita (hora de la firma).
+          Horario semanal en el que los clientes pueden pedirte cita (hora de la firma).
         </p>
         {!blocks ? (
           loadError ? (
@@ -172,6 +185,9 @@ export function AvailabilityEditor({ lawyerId, onSaved }: { lawyerId: string; on
           </>
         )}
         {message && <FormMessage type={message.type}>{message.text}</FormMessage>}
+      </div>
+      <div className="border-t border-slate-900/[0.08] px-4 py-4 sm:px-5">
+        <DateAvailabilityEditor lawyerId={lawyerId} today={today} onSaved={onSaved} editDate={editDate} />
       </div>
     </section>
   );

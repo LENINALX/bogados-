@@ -16,13 +16,16 @@ import { JwtPayloadUser } from '../common/decorators/current-user.decorator';
 import {
   CreateAppointmentDto,
   ListAppointmentsQueryDto,
+  DateAvailabilityQueryDto,
   SetAvailabilityDto,
+  SetDateAvailabilityDto,
   SlotsQueryDto,
   UpdateAppointmentStatusDto,
 } from './dto/appointment.dto';
 import {
   addDaysYmd,
   computeSlots,
+  type DayBlock,
   formatHHMM,
   localYmd,
   parseHHMM,
@@ -32,6 +35,7 @@ import {
 import { AppointmentEmailKind, buildAppointmentEmail } from './appointment-emails';
 import { buildAppointmentCalendar } from './appointment-calendar';
 import { logEmail } from '../common/utils/log-safe';
+import { isValidYmd } from '../common/validation/validators';
 
 /** Estados que ocupan la agenda del abogado */
 export const ACTIVE_STATUSES: AppointmentStatus[] = [
@@ -118,14 +122,129 @@ export class AppointmentsService {
     return this.getAvailability(lawyerId, actor);
   }
 
+  // ─── Disponibilidad por fechas ─────────────────────────────────────────────
+
+  /** Fechas con disponibilidad propia entre `from` y `to` (incluido). `blocks` vacío = ese día no atiende. */
+  async getDateAvailability(lawyerId: string, query: DateAvailabilityQueryDto, actor: JwtPayloadUser, now = new Date()) {
+    await this.assertLawyer(lawyerId, actor.tenantId);
+    const tenant = await this.tenantSettings(actor.tenantId);
+    const fromYmd = query.from ?? localYmd(now, tenant.timezone);
+    const toYmd = query.to ?? addDaysYmd(fromYmd, 90);
+    if (toYmd < fromYmd) throw new BadRequestException('«to» debe ser igual o posterior a «from»');
+    if (toYmd > addDaysYmd(fromYmd, 400)) throw new BadRequestException('El intervalo no puede pasar de 400 días');
+    const map = await this.dateBlocks(actor.tenantId, lawyerId, fromYmd, addDaysYmd(toYmd, 1));
+    return [...map.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, blocks]) => ({
+        date,
+        blocks: blocks.map((b) => ({ start: formatHHMM(b.startMin), end: formatHHMM(b.endMin) })),
+      }));
+  }
+
+  /** Fija la disponibilidad de una fecha (sustituye a la semanal ese día). Sin franjas = no atiende. */
+  async setDateAvailability(
+    lawyerId: string,
+    date: string,
+    dto: SetDateAvailabilityDto,
+    actor: JwtPayloadUser,
+    now = new Date(),
+  ) {
+    await this.assertCanEditAvailability(lawyerId, actor);
+    const tenant = await this.tenantSettings(actor.tenantId);
+    this.assertEditableDate(date, tenant.timezone, now);
+    const blocks = dto.blocks.map((b) => ({
+      weekday: 0,
+      startMin: parseHHMM(b.start) ?? -1,
+      endMin: parseHHMM(b.end) ?? -1,
+    }));
+    const error = validateBlocks(blocks);
+    if (error) throw new BadRequestException(error);
+
+    const day = new Date(`${date}T00:00:00.000Z`);
+    const where = { tenantId: actor.tenantId, lawyerId, date: day };
+    await this.prisma.$transaction([
+      this.prisma.availabilityDate.deleteMany({ where }),
+      this.prisma.availabilityDate.createMany({
+        data: blocks.length
+          ? blocks.map((b) => ({ ...where, startMin: b.startMin, endMin: b.endMin }))
+          : [{ ...where, startMin: null, endMin: null }],
+      }),
+    ]);
+    return {
+      date,
+      blocks: [...blocks]
+        .sort((a, b) => a.startMin - b.startMin)
+        .map((b) => ({ start: formatHHMM(b.startMin), end: formatHHMM(b.endMin) })),
+    };
+  }
+
+  /** Quita la disponibilidad propia de una fecha: vuelve a regir la semanal. */
+  async clearDateAvailability(lawyerId: string, date: string, actor: JwtPayloadUser, now = new Date()) {
+    await this.assertCanEditAvailability(lawyerId, actor);
+    const tenant = await this.tenantSettings(actor.tenantId);
+    this.assertEditableDate(date, tenant.timezone, now);
+    await this.prisma.availabilityDate.deleteMany({
+      where: { tenantId: actor.tenantId, lawyerId, date: new Date(`${date}T00:00:00.000Z`) },
+    });
+    return { date, cleared: true };
+  }
+
+  private async assertCanEditAvailability(lawyerId: string, actor: JwtPayloadUser) {
+    if (actor.role === Role.ABOGADO && lawyerId !== actor.id) {
+      throw new ForbiddenException('Solo puedes editar tu propia disponibilidad');
+    }
+    await this.assertLawyer(lawyerId, actor.tenantId);
+  }
+
+  /** Solo de hoy en adelante y dentro del horizonte de reservas. */
+  private assertEditableDate(date: string, timeZone: string, now: Date) {
+    if (!isValidYmd(date)) throw new BadRequestException('La fecha debe tener formato AAAA-MM-DD');
+    const today = localYmd(now, timeZone);
+    if (date < today) throw new BadRequestException('No puedes cambiar la disponibilidad de un día pasado');
+    if (date > addDaysYmd(today, MAX_BOOKING_AHEAD_DAYS)) {
+      throw new BadRequestException(`Solo puedes fijar fechas hasta ${MAX_BOOKING_AHEAD_DAYS} días vista`);
+    }
+  }
+
+  /** Disponibilidad propia de cada fecha entre dos días (el segundo excluido). Lista vacía = no atiende. */
+  private async dateBlocks(
+    tenantId: string,
+    lawyerId: string,
+    fromYmd: string,
+    toYmd: string,
+  ): Promise<Map<string, DayBlock[]>> {
+    const rows = await this.prisma.availabilityDate.findMany({
+      where: {
+        tenantId,
+        lawyerId,
+        date: { gte: new Date(`${fromYmd}T00:00:00.000Z`), lt: new Date(`${toYmd}T00:00:00.000Z`) },
+      },
+      select: { date: true, startMin: true, endMin: true },
+      orderBy: [{ date: 'asc' }, { startMin: 'asc' }],
+    });
+    const map = new Map<string, DayBlock[]>();
+    for (const r of rows) {
+      const ymd = r.date.toISOString().slice(0, 10);
+      const list = map.get(ymd) ?? [];
+      if (r.startMin !== null && r.endMin !== null) list.push({ startMin: r.startMin, endMin: r.endMin });
+      map.set(ymd, list);
+    }
+    return map;
+  }
+
   /** Staff de la firma con disponibilidad configurada (a quién se puede pedir cita). */
-  bookableLawyers(actor: JwtPayloadUser) {
+  bookableLawyers(actor: JwtPayloadUser, now = new Date()) {
+    // Semanal, o alguna fecha futura con franjas (comparar como DATE: medianoche UTC de hoy menos un día cubre todos los husos)
+    const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     return this.prisma.user.findMany({
       where: {
         tenantId: actor.tenantId,
         active: true,
         role: { in: [Role.ADMIN, Role.ABOGADO] },
-        availability: { some: {} },
+        OR: [
+          { availability: { some: {} } },
+          { availabilityDates: { some: { date: { gte: since }, startMin: { not: null } } } },
+        ],
       },
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
@@ -144,10 +263,11 @@ export class AppointmentsService {
 
     const rangeStart = zonedToUtc(fromYmd, 0, tenant.timezone);
     const rangeEnd = zonedToUtc(addDaysYmd(fromYmd, days), 0, tenant.timezone);
-    const [blocks, busy, closedDays] = await Promise.all([
+    const [blocks, busy, closedDays, dateBlocks] = await Promise.all([
       this.prisma.availability.findMany({ where: { tenantId: actor.tenantId, lawyerId: query.lawyerId } }),
       this.busy(query.lawyerId, rangeStart, rangeEnd),
       this.holidays(actor.tenantId, fromYmd, addDaysYmd(fromYmd, days)),
+      this.dateBlocks(actor.tenantId, query.lawyerId, fromYmd, addDaysYmd(fromYmd, days)),
     ]);
 
     const slots = computeSlots({
@@ -159,6 +279,7 @@ export class AppointmentsService {
       slotMinutes: tenant.appointmentMinutes,
       now,
       closedDays,
+      dateBlocks,
     });
     return {
       timeZone: tenant.timezone,
@@ -507,9 +628,10 @@ export class AppointmentsService {
     now: Date,
   ) {
     const ymd = localYmd(startsAt, tenant.timezone);
-    const [blocks, closedDays] = await Promise.all([
+    const [blocks, closedDays, dateBlocks] = await Promise.all([
       this.prisma.availability.findMany({ where: { tenantId, lawyerId } }),
       this.holidays(tenantId, ymd, addDaysYmd(ymd, 1)),
+      this.dateBlocks(tenantId, lawyerId, ymd, addDaysYmd(ymd, 1)),
     ]);
     const offered = computeSlots({
       blocks,
@@ -520,6 +642,7 @@ export class AppointmentsService {
       slotMinutes: tenant.appointmentMinutes,
       now,
       closedDays,
+      dateBlocks,
     });
     if (!offered.some((s) => s.startsAt.getTime() === startsAt.getTime())) {
       throw new BadRequestException('Ese horario no está dentro de la disponibilidad del abogado');

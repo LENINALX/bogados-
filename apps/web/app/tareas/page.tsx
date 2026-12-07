@@ -15,6 +15,7 @@ import { ViewToggle, parseView } from "@/components/calendar/ViewToggle";
 import { dayKey } from "@/lib/appointments";
 import { formatMonthParam, parseMonth, shiftMonth, visibleRange, type YearMonth } from "@/lib/calendar";
 import { holidayMap, taskEvents } from "@/lib/calendar-events";
+import { TaskCalendarShell } from "@/components/calendar/TaskCalendarShell";
 
 const FILTERS = {
   pendientes: "Pendientes",
@@ -60,7 +61,7 @@ export default async function TasksPage({
   const month = parseMonth(searchParams.mes, timeZone, now);
   const range = visibleRange(month, timeZone);
 
-  const [tasks, overdueCount, soonCount, holidays] = await Promise.all([
+  const [tasks, overdueCount, soonCount, holidays, openCases] = await Promise.all([
     prisma.caseTask.findMany({
       where:
         view === "calendario"
@@ -79,6 +80,14 @@ export default async function TasksPage({
       ? prisma.holiday.findMany({
           where: { tenantId, date: { gte: range.dateFrom, lt: range.dateTo } },
           select: { date: true, name: true },
+        })
+      : Promise.resolve([]),
+    // Casos donde se puede crear un plazo desde el calendario (mismas reglas que la API)
+    view === "calendario"
+      ? prisma.case.findMany({
+          where: { tenantId, status: { not: "cerrado" }, ...(role === "ABOGADO" ? { lawyerId: userId } : {}) },
+          select: { id: true, title: true },
+          orderBy: { updatedAt: "desc" },
         })
       : Promise.resolve([]),
   ]);
@@ -147,22 +156,24 @@ export default async function TasksPage({
         </div>
 
         {view === "calendario" ? (
-          <MonthCalendar
-            month={month}
-            today={dayKey(now.toISOString(), timeZone)}
-            events={taskEvents(tasks, timeZone, now.getTime(), { showAssignee: scopeAll })}
-            holidays={holidayMap(holidays)}
-            prevHref={calendarHref(shiftMonth(month, -1))}
-            nextHref={calendarHref(shiftMonth(month, 1))}
-            todayHref={calendarHref()}
-            legend={[
-              { tone: "red", label: "Vencido" },
-              { tone: "amber", label: "Vence en 3 días" },
-              { tone: "brand", label: "En plazo" },
-              { tone: "slate", label: "Hecho" },
-            ]}
-            emptyHint="No hay plazos que venzan este mes."
-          />
+          <TaskCalendarShell timeZone={timeZone} today={dayKey(now.toISOString(), timeZone)} cases={openCases}>
+            <MonthCalendar
+              month={month}
+              today={dayKey(now.toISOString(), timeZone)}
+              events={taskEvents(tasks, timeZone, now.getTime(), { showAssignee: scopeAll })}
+              holidays={holidayMap(holidays)}
+              prevHref={calendarHref(shiftMonth(month, -1))}
+              nextHref={calendarHref(shiftMonth(month, 1))}
+              todayHref={calendarHref()}
+              legend={[
+                { tone: "red", label: "Vencido" },
+                { tone: "amber", label: "Vence en 3 días" },
+                { tone: "brand", label: "En plazo" },
+                { tone: "slate", label: "Hecho" },
+              ]}
+              emptyHint="No hay plazos que venzan este mes."
+            />
+          </TaskCalendarShell>
         ) : (
           <>
             <nav aria-label="Filtrar plazos" className={`${chipRail} mb-4`}>

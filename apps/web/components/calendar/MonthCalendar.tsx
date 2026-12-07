@@ -3,28 +3,20 @@ import { CalendarDays, ChevronLeft, ChevronRight, UserRound } from "lucide-react
 import { type YearMonth, dayLabel, monthLabel, monthWeeks } from "@/lib/calendar";
 import { BADGE_TONE, type Tone } from "@/components/staff/primitives";
 import { EmptyState } from "@/components/ui";
+import type { CalendarEvent, CalendarLegendItem } from "@/lib/calendar-types";
+import {
+  AvailabilityLegend,
+  CalendarNewButton,
+  DayAddButton,
+  DayAvailability,
+  EventPill,
+  MobileDayGate,
+} from "./CalendarContext";
 
-/** Un elemento del calendario: una cita o el vencimiento de un plazo. */
-export type CalendarEvent = {
-  id: string;
-  /** Día en la hora de la firma, «AAAA-MM-DD» */
-  day: string;
-  /** «09:00» en la hora de la firma */
-  time: string;
-  title: string;
-  /** Texto secundario: caso, cliente, abogado… */
-  detail?: string;
-  kind: "cita" | "plazo";
-  tone: Tone;
-  /** Tachado: plazo hecho o cita cancelada */
-  struck?: boolean;
-  href?: string;
-};
+export type { CalendarEvent, CalendarLegendItem };
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const WEEKDAYS_LONG = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-
-const KIND_LABEL: Record<CalendarEvent["kind"], string> = { cita: "Cita", plazo: "Plazo" };
 
 /** Color intenso de cada tono: franja de los elementos y puntos de la leyenda. */
 const TONE_SOLID: Record<Tone, { border: string; dot: string }> = {
@@ -35,8 +27,6 @@ const TONE_SOLID: Record<Tone, { border: string; dot: string }> = {
   sky: { border: "border-l-sky-600", dot: "bg-sky-600" },
   slate: { border: "border-l-slate-400", dot: "bg-slate-400" },
 };
-
-export type CalendarLegendItem = { tone: Tone; label: string };
 
 /**
  * Calendario mensual de lunes a domingo, pintado en el servidor. En escritorio es una cuadrícula;
@@ -53,6 +43,7 @@ export function MonthCalendar({
   todayHref,
   legend,
   emptyHint,
+  showUpcomingDays = false,
 }: {
   month: YearMonth;
   /** Hoy en la hora de la firma, «AAAA-MM-DD» */
@@ -65,6 +56,8 @@ export function MonthCalendar({
   todayHref: string;
   legend: CalendarLegendItem[];
   emptyHint: string;
+  /** Móvil: incluir también los días que quedan del mes (sus huecos libres se cargan en el navegador) */
+  showUpcomingDays?: boolean;
 }) {
   const weeks = monthWeeks(month);
   const monthPrefix = `${month.year}-${String(month.month).padStart(2, "0")}`;
@@ -78,7 +71,8 @@ export function MonthCalendar({
   }
 
   const inMonth = (day: string) => day.startsWith(monthPrefix);
-  const listDays = weeks.flat().filter((d) => inMonth(d) && (byDay.has(d) || holidays[d]));
+  const hasContent = (d: string) => byDay.has(d) || !!holidays[d];
+  const listDays = weeks.flat().filter((d) => inMonth(d) && (hasContent(d) || (showUpcomingDays && d >= today)));
   const monthHasEvents = listDays.some((d) => byDay.has(d));
   const hasCitas = events.some((e) => e.kind === "cita");
 
@@ -98,6 +92,9 @@ export function MonthCalendar({
           <Link href={nextHref} className="btn-ghost h-8 w-8 p-0" aria-label="Mes siguiente">
             <ChevronRight className="h-4 w-4" aria-hidden />
           </Link>
+          <span className="ml-1.5">
+            <CalendarNewButton />
+          </span>
         </nav>
       </header>
 
@@ -132,7 +129,7 @@ export function MonthCalendar({
                     <td
                       key={day}
                       aria-current={isToday ? "date" : undefined}
-                      className={`h-28 border-l border-slate-900/[0.06] p-1.5 align-top first:border-l-0 ${
+                      className={`group h-28 border-l border-slate-900/[0.06] p-1.5 align-top first:border-l-0 ${
                         holiday ? "bg-amber-50/60" : weekend ? "bg-slate-900/[0.02]" : ""
                       }`}
                     >
@@ -151,20 +148,29 @@ export function MonthCalendar({
                           <span aria-hidden>{Number(day.slice(8))}</span>
                         </time>
                         {holiday && (
-                          <span className="truncate pt-1 text-[10px] font-medium text-amber-800" title={`Feriado: ${holiday}`}>
+                          <span
+                            className="min-w-0 flex-1 truncate pt-1 text-right text-[10px] font-medium text-amber-800"
+                            title={`Feriado: ${holiday}`}
+                          >
                             {holiday}
                           </span>
                         )}
+                        {/* Aparece al pasar el ratón o al llegar con el teclado */}
+                        <DayAddButton
+                          day={day}
+                          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                        />
                       </div>
                       {dayEvents.length > 0 && (
                         <ul className={`space-y-0.5 ${outside ? "opacity-60" : ""}`}>
                           {dayEvents.map((e) => (
                             <li key={`${e.kind}-${e.id}`}>
-                              <EventPill event={e} />
+                              <EventPill event={e} borderClass={TONE_SOLID[e.tone].border} />
                             </li>
                           ))}
                         </ul>
                       )}
+                      <DayAvailability day={day} />
                     </td>
                   );
                 })}
@@ -181,24 +187,28 @@ export function MonthCalendar({
         ) : (
           <ol className="divide-y divide-slate-900/[0.06]">
             {listDays.map((day) => (
-              <li key={day} className="px-4 py-3" aria-current={day === today ? "date" : undefined}>
-                <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-900">
-                  <time dateTime={day}>{dayLabel(day)}</time>
-                  {day === today && (
-                    <span className={`rounded-md px-1.5 text-[11px] ${BADGE_TONE.brand}`}>Hoy</span>
-                  )}
-                  {holidays[day] && (
-                    <span className={`rounded-md px-1.5 text-[11px] ${BADGE_TONE.amber}`}>Feriado: {holidays[day]}</span>
-                  )}
-                </div>
-                <ul className="space-y-1">
-                  {(byDay.get(day) ?? []).map((e) => (
-                    <li key={`${e.kind}-${e.id}`}>
-                      <EventPill event={e} roomy />
-                    </li>
-                  ))}
-                </ul>
-              </li>
+              <MobileDayGate key={day} day={day} hasContent={hasContent(day)}>
+                <li className="px-4 py-3" aria-current={day === today ? "date" : undefined}>
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-900">
+                    <time dateTime={day}>{dayLabel(day)}</time>
+                    {day === today && (
+                      <span className={`rounded-md px-1.5 text-[11px] ${BADGE_TONE.brand}`}>Hoy</span>
+                    )}
+                    {holidays[day] && (
+                      <span className={`rounded-md px-1.5 text-[11px] ${BADGE_TONE.amber}`}>Feriado: {holidays[day]}</span>
+                    )}
+                    <DayAddButton day={day} className="ml-auto" />
+                  </div>
+                  <ul className="space-y-1">
+                    {(byDay.get(day) ?? []).map((e) => (
+                      <li key={`${e.kind}-${e.id}`}>
+                        <EventPill event={e} roomy borderClass={TONE_SOLID[e.tone].border} />
+                      </li>
+                    ))}
+                  </ul>
+                  <DayAvailability day={day} compact={false} />
+                </li>
+              </MobileDayGate>
             ))}
           </ol>
         )}
@@ -221,39 +231,9 @@ export function MonthCalendar({
             Cita con cliente
           </span>
         )}
+        <AvailabilityLegend />
         {!monthHasEvents && <span className="hidden text-slate-500 md:inline">· {emptyHint}</span>}
       </footer>
     </section>
-  );
-}
-
-function EventPill({ event: e, roomy = false }: { event: CalendarEvent; roomy?: boolean }) {
-  const label = `${KIND_LABEL[e.kind]} ${e.time}: ${e.title}${e.detail ? ` · ${e.detail}` : ""}`;
-  const body = (
-    <>
-      {e.kind === "cita" && <UserRound className="mr-0.5 inline h-3 w-3 -translate-y-px" aria-hidden />}
-      <span className="tabular-nums opacity-80">{e.time}</span>{" "}
-      <span className={e.struck ? "line-through" : ""}>{e.title}</span>
-      {roomy && e.detail && <span className="block truncate font-normal opacity-80">{e.detail}</span>}
-    </>
-  );
-  const cls = `block rounded-[5px] border-l-[3px] py-0.5 pl-1 pr-1.5 font-medium ${
-    roomy ? "text-[13px] leading-5" : "truncate text-[11px] leading-4"
-  } ${BADGE_TONE[e.tone]} ${TONE_SOLID[e.tone].border} ${e.struck ? "opacity-60" : ""}`;
-
-  return e.href ? (
-    <Link
-      href={e.href}
-      title={label}
-      aria-label={label}
-      className={`${cls} transition-[filter] duration-150 hover:brightness-95`}
-    >
-      {body}
-    </Link>
-  ) : (
-    <span title={label} className={cls}>
-      <span className="sr-only">{label}</span>
-      <span aria-hidden>{body}</span>
-    </span>
   );
 }
