@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AppointmentList } from "./AppointmentList";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { BookAppointmentForm } from "./BookAppointmentForm";
@@ -19,20 +20,35 @@ function useListRefresh() {
   return { reloadKey, highlightId, refresh };
 }
 
-/** Agenda del despacho: lista + programar cita + disponibilidad propia. */
+/** Agenda del despacho: lista (o calendario) + programar cita + disponibilidad propia. */
 export function StaffAgenda(props: {
   timeZone: string;
   currentUserId: string;
   lawyers: Option[] | null;
   clients: Option[];
   cases: { id: string; title: string; clientId: string | null }[];
+  /** Calendario mensual pintado en el servidor: si llega, sustituye a la lista */
+  calendar?: ReactNode;
 }) {
-  const { reloadKey, highlightId, refresh } = useListRefresh();
+  const list = useListRefresh();
+  const router = useRouter();
+  // El calendario viene del servidor: al crear una cita hay que volver a pedirlo
+  const refresh = (createdId?: string | null) => {
+    list.refresh(createdId);
+    if (props.calendar) router.refresh();
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2">
-        <AppointmentList mode="staff" timeZone={props.timeZone} reloadKey={reloadKey} highlightId={highlightId} />
+        {props.calendar ?? (
+          <AppointmentList
+            mode="staff"
+            timeZone={props.timeZone}
+            reloadKey={list.reloadKey}
+            highlightId={list.highlightId}
+          />
+        )}
       </div>
       <div className="space-y-6">
         <NewAppointmentForm
