@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { APP_INTERCEPTOR, Reflector } from '@nestjs/core';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import configuration from './config/configuration';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
@@ -24,6 +25,9 @@ import { RetentionModule } from './retention/retention.module';
 import { SearchModule } from './search/search.module';
 import { MovementsModule } from './movements/movements.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { RequestRateLimitInterceptor } from './common/rate-limit/request-rate-limit';
+import { DemoProtectionInterceptor } from './common/demo/demo-protection.interceptor';
+import { PrismaService } from './prisma/prisma.service';
 
 @Module({
   imports: [
@@ -55,6 +59,25 @@ import { ScheduleModule } from '@nestjs/schedule';
     SearchModule,
     RetentionModule,
     ScheduleModule.forRoot(),
+  ],
+  providers: [
+    // Límite de peticiones en toda la API: por usuario (o IP sin sesión) y más estricto en rutas costosas
+    {
+      provide: APP_INTERCEPTOR,
+      useFactory: (reflector: Reflector, config: ConfigService) =>
+        new RequestRateLimitInterceptor(reflector, config.get<boolean>('rateLimit.enabled', true)),
+      inject: [Reflector, ConfigService],
+    },
+    // Demo pública con las contraseñas a la vista: sin cambios de cuenta, ajustes, usuarios ni borrados
+    {
+      provide: APP_INTERCEPTOR,
+      useFactory: (config: ConfigService, prisma: PrismaService) =>
+        new DemoProtectionInterceptor(config.get<string>('demoTenantSlug', ''), async (slug) => {
+          const tenant = await prisma.tenant.findUnique({ where: { slug }, select: { id: true } });
+          return tenant?.id ?? null;
+        }),
+      inject: [ConfigService, PrismaService],
+    },
   ],
 })
 export class AppModule {}

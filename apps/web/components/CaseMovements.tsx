@@ -506,7 +506,7 @@ function MovementRow({
   }
 
   return (
-    <li className={`px-4 py-3 text-sm sm:px-5 ${voided ? "bg-slate-900/[0.02]" : ""}`}>
+    <li className={`px-4 py-3 text-sm [overflow-wrap:anywhere] sm:px-5 ${voided ? "bg-slate-900/[0.02]" : ""}`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

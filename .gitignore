@@ -56,3 +56,4 @@ apps/api/dist/
 
 # Herramientas locales
 .qodo/
+.vercel

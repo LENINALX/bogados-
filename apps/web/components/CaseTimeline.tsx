@@ -95,6 +95,10 @@ function EmailedBadge() {
 
 type Filter = "all" | "note" | "event";
 
+/** Fecha de cada entrada: a la derecha en escritorio; en móvil en su propia línea, alineada a la
+ *  izquierda (antes, al no caber, caía sola a la derecha de una segunda línea). */
+const TIME_CLASS = "order-last basis-full tabular-nums sm:order-none sm:ml-auto sm:basis-auto";
+
 export function CaseTimeline({
   title = "Timeline del caso",
   items,
@@ -225,7 +229,7 @@ export function CaseTimeline({
                         </Badge>
                       )}
                       {audience === "staff" && item.emailedClient && <EmailedBadge />}
-                      <time dateTime={item.createdAt} className="ml-auto tabular-nums">
+                      <time dateTime={item.createdAt} className={TIME_CLASS}>
                         {date}
                       </time>
                       {canDelete(item.authorId) && (
@@ -233,7 +237,7 @@ export function CaseTimeline({
                           type="button"
                           onClick={() => deleteNote(item.id, item.isInternal)}
                           disabled={deleting === item.id}
-                          className="btn-ghost btn-sm -my-1 -mr-1.5 h-7 w-7 p-0 text-slate-400 hover:text-red-700"
+                          className="btn-ghost btn-sm -my-1 -mr-1.5 ml-auto h-7 w-7 p-0 text-slate-400 hover:text-red-700 sm:ml-0"
                           aria-label={`Borrar la nota de ${item.author} del ${date}`}
                           title="Borrar nota"
                         >
@@ -255,7 +259,7 @@ export function CaseTimeline({
                     <span className="font-medium text-slate-700">{style.label}</span>
                     {item.actor && <span>· {item.actor}</span>}
                     {audience === "staff" && item.emailedClient && <EmailedBadge />}
-                    <time dateTime={item.createdAt} className="ml-auto tabular-nums">
+                    <time dateTime={item.createdAt} className={TIME_CLASS}>
                       {date}
                     </time>
                   </div>

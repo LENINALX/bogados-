@@ -12,6 +12,26 @@ Sobre una base de expedientes, documentos y comunicación segura entre abogado y
 | [Encuesta a abogados](docs/producto/encuesta-abogados.md) | 33 preguntas y reglas para interpretar las respuestas ([script para crearla en Google Forms](docs/producto/crear-encuesta.gs)) |
 | [Guía de entrevista](docs/producto/guia-entrevista.md) | Entrevista en profundidad con el abogado colaborador |
 | [Paleta de colores](docs/paleta-de-colores.md) | Colores, tokens y contrastes |
+| [Guion de la presentación final](docs/presentacion/guion-demo.md) | Reparto por persona y módulo, tiempos, pasos de la demo en vivo y preguntas probables |
+
+## Capturas y vídeo de la demo
+
+**[Vídeo de la demo (2 min)](docs/demo/demo-bogados.webm)**. Muestra el núcleo de la propuesta con los tres roles: el abogado pega una providencia, Bogados encuentra el término y calcula el vencimiento en días hábiles, el cliente ve la explicación en su portal y la administradora sigue los procesos, los accesos y la actividad.
+
+| Despacho | Portal del cliente |
+|---|---|
+| ![Ficha del caso con movimientos y plazos](docs/capturas/05-caso.png) | ![El cliente ve la explicación del movimiento](docs/capturas/17-portal-caso.png) |
+| ![Registrar una providencia: término encontrado en el texto](docs/capturas/07-registrar-movimiento.png) | ![Portal del cliente en el móvil](docs/capturas/20-movil-portal-caso.png) |
+
+Todas las capturas (claro, oscuro y móvil, con los datos de la firma demo) están en [docs/capturas](docs/capturas):
+
+| Pantalla | Archivo |
+|---|---|
+| Página pública y acceso | [01-landing](docs/capturas/01-landing.png) · [02-login](docs/capturas/02-login.png) |
+| Abogado | [03-panel](docs/capturas/03-panel-abogado.png) · [04-casos](docs/capturas/04-casos.png) · [05-caso](docs/capturas/05-caso.png) · [06-movimientos](docs/capturas/06-movimientos-del-proceso.png) · [07-registrar-movimiento](docs/capturas/07-registrar-movimiento.png) · [08-plazos](docs/capturas/08-plazos.png) · [09-agenda](docs/capturas/09-agenda.png) |
+| Administración | [10-panel](docs/capturas/10-panel-admin.png) · [11-estadísticas](docs/capturas/11-estadisticas.png) · [12-accesos](docs/capturas/12-accesos.png) · [13-actividad](docs/capturas/13-actividad.png) · [14-ajustes](docs/capturas/14-ajustes-de-la-firma.png) · [15-seguridad](docs/capturas/15-seguridad-de-la-cuenta.png) |
+| Cliente | [16-portal](docs/capturas/16-portal-cliente.png) · [17-caso](docs/capturas/17-portal-caso.png) · [18-citas](docs/capturas/18-portal-citas.png) · [19-móvil](docs/capturas/19-movil-portal.png) · [20-móvil, caso](docs/capturas/20-movil-portal-caso.png) |
+| Modo oscuro | [21-panel](docs/capturas/21-modo-oscuro-panel.png) · [22-caso](docs/capturas/22-modo-oscuro-caso.png) |
 
 ## Características (MVP)
 

@@ -28,6 +28,7 @@ import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { documentUploadOptions } from './upload.config';
 import { GenerateDocumentDto } from './dto/generate-document.dto';
+import { RateLimit } from '../common/rate-limit/request-rate-limit';
 
 @ApiTags('documents')
 @ApiBearerAuth()
@@ -47,6 +48,7 @@ export class DocumentsController {
   }
 
   @Post('cases/:caseId/documents')
+  @RateLimit('upload')
   @UseInterceptors(FileInterceptor('file', documentUploadOptions))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -70,6 +72,7 @@ export class DocumentsController {
   }
 
   @Post('cases/:caseId/documents/generate')
+  @RateLimit('generate')
   @ApiOperation({ summary: 'Generar un escrito desde una plantilla y guardarlo en el caso' })
   generate(
     @Param('caseId', ParseIdPipe) caseId: string,

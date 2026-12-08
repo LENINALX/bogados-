@@ -1,0 +1,19 @@
+# Lo que no se sube a Vercel (el build se hace allá)
+node_modules
+**/node_modules
+apps/web/.next
+apps/api/dist
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+uploads
+backups
+docs
+e2e
+test-results
+playwright-report
+coverage
+.qodo
+.vscode
+.idea

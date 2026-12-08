@@ -243,7 +243,9 @@ export function AppointmentList({
                             : "border-slate-900/[0.08]"
                       } ${a.status === "cancelada" ? "opacity-60" : ""} ${flashId === a.id ? "appt-flash" : ""}`}
                     >
-                      <div className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-3 sm:grid-cols-[4.25rem_minmax(0,1fr)_auto]">
+                      {/* Dos columnas (hora y datos) y las acciones debajo, alineadas con los datos: en la columna
+                          estrecha de la agenda, una tercera columna para los botones aplastaba el nombre y lo tapaba */}
+                      <div className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 sm:grid-cols-[4.25rem_minmax(0,1fr)]">
                         <div className="tabular-nums">
                           <div className="text-sm font-semibold text-slate-900">{formatTime(a.startsAt, timeZone)}</div>
                           <div className="text-xs text-slate-500">
@@ -280,7 +282,7 @@ export function AppointmentList({
                           {a.note && <p className="mt-0.5 text-xs text-slate-600">Comentario: {a.note}</p>}
                         </div>
                         {(actions.length > 0 || a.status !== "cancelada") && !isPending && (
-                          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:justify-end sm:self-start">
+                          <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
                             {actions.map((action) => (
                               <button
                                 key={action}

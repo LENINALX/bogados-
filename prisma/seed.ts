@@ -9,6 +9,7 @@ import {
   weekdayOfYmd,
   zonedToUtc,
 } from "../apps/api/src/appointments/time";
+import { ecuadorNationalHolidays } from "../apps/api/src/terms/business-days";
 
 const prisma = new PrismaClient();
 
@@ -42,6 +43,16 @@ async function main() {
       name: "Firma Demo Abogados",
       slug: "firma-demo",
     },
+  });
+
+  // Feriados nacionales de este año y el siguiente, como al registrar una firma (sin ellos el cálculo
+  // de términos avisa de que faltan)
+  const thisYear = Number(localYmd(new Date(), tenant.timezone).slice(0, 4));
+  await prisma.holiday.createMany({
+    data: [thisYear, thisYear + 1].flatMap((y) =>
+      ecuadorNationalHolidays(y).map((h) => ({ tenantId: tenant.id, date: new Date(`${h.date}T00:00:00.000Z`), name: h.name })),
+    ),
+    skipDuplicates: true,
   });
 
   const admin = await prisma.user.create({
@@ -81,6 +92,7 @@ async function main() {
       description:
         "Asesoría y representación por despido sin causa justificada. Reclamo de indemnización y liquidación.",
       matterType: "Laboral",
+      processNumber: "13284-2026-00123",
       status: CaseStatus.abierto,
       lawyerId: lawyer.id,
       clientId: client.id,

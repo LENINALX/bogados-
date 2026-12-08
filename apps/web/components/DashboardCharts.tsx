@@ -6,11 +6,14 @@ import { formatAverageDuration } from "@/lib/stats";
 import { casesByStatusHref } from "@/lib/nav";
 
 /** Tooltip CSS (hover + foco de teclado); el padre debe ser `group relative`. */
-function Tip({ children }: { children: React.ReactNode }) {
+/** Aviso al pasar el cursor o enfocar. En los extremos de una barra a todo el ancho se alinea al
+ *  borde (start/end) para no salirse de la pantalla en móvil. */
+function Tip({ children, align = "center" }: { children: React.ReactNode; align?: "start" | "center" | "end" }) {
+  const pos = align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2";
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-slate-50 opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+      className={`pointer-events-none absolute bottom-full ${pos} z-10 mb-1.5 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-slate-50 opacity-0 shadow transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100`}
     >
       {children}
     </span>
@@ -382,42 +385,51 @@ export function LawyerLoadChart({
             const total = totals[i];
             const segments = statuses.filter((s) => (r.byStatus[s] ?? 0) > 0);
             return (
-              <li key={r.id} className="grid grid-cols-[minmax(0,8rem)_1fr] items-center gap-3">
+              // En móvil: nombre, total y vencidas en una línea y la barra a todo el ancho debajo
+              // (en una sola fila la barra quedaba en ~60 px y las cifras no cabían)
+              <li
+                key={r.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,8rem)_1fr_auto]"
+              >
                 <span className="truncate text-sm text-slate-600" title={r.name}>
                   {r.name}
                 </span>
-                <span className="flex items-center gap-3">
-                  <span className="flex h-5 flex-1">
-                    <span
-                      className="flex h-full gap-[2px]"
-                      style={{ width: total ? `${Math.max(2, (total / max) * 100)}%` : 0 }}
-                    >
-                      {segments.map((s, idx) => {
-                        const n = r.byStatus[s] ?? 0;
-                        const wide = n / max >= 0.08;
-                        return (
-                          <span
-                            key={s}
-                            tabIndex={0}
-                            className={`group relative flex h-full items-center justify-center text-[11px] font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-                              idx === 0 ? "rounded-l-[4px]" : ""
-                            } ${idx === segments.length - 1 ? "rounded-r-[4px]" : ""}`}
-                            style={{
-                              flexGrow: n,
-                              flexBasis: 0,
-                              backgroundColor: STATUS_SERIES_COLOR[s],
-                              color: STATUS_SERIES_INK[s],
-                            }}
+                <span className="col-span-2 row-start-2 flex h-5 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                  <span
+                    className="flex h-full gap-[2px]"
+                    style={{ width: total ? `${Math.max(2, (total / max) * 100)}%` : 0 }}
+                  >
+                    {segments.map((s, idx) => {
+                      const n = r.byStatus[s] ?? 0;
+                      const wide = n / max >= 0.08;
+                      return (
+                        <span
+                          key={s}
+                          tabIndex={0}
+                          className={`group relative flex h-full items-center justify-center text-[11px] font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                            idx === 0 ? "rounded-l-[4px]" : ""
+                          } ${idx === segments.length - 1 ? "rounded-r-[4px]" : ""}`}
+                          style={{
+                            flexGrow: n,
+                            flexBasis: 0,
+                            backgroundColor: STATUS_SERIES_COLOR[s],
+                            color: STATUS_SERIES_INK[s],
+                          }}
+                        >
+                          {wide && n}
+                          <Tip
+                            align={
+                              segments.length < 2 ? "center" : idx === 0 ? "start" : idx === segments.length - 1 ? "end" : "center"
+                            }
                           >
-                            {wide && n}
-                            <Tip>
-                              {r.name} · {CASE_STATUS_LABELS[s]}: {n}
-                            </Tip>
-                          </span>
-                        );
-                      })}
-                    </span>
+                            {r.name} · {CASE_STATUS_LABELS[s]}: {n}
+                          </Tip>
+                        </span>
+                      );
+                    })}
                   </span>
+                </span>
+                <span className="col-start-2 row-start-1 flex items-center gap-3 sm:col-start-3">
                   <span className="w-6 text-right text-sm font-medium tabular-nums text-slate-900">{total}</span>
                   <span
                     className={`flex w-24 items-center justify-end gap-1 text-xs tabular-nums ${

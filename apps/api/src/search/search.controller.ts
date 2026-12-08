@@ -5,10 +5,12 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { CurrentUser, JwtPayloadUser } from '../common/decorators/current-user.decorator';
 import { SearchService } from './search.service';
 import { SearchQueryDto } from './dto/search.dto';
+import { RateLimit } from '../common/rate-limit/request-rate-limit';
 
 @ApiTags('search')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
+@RateLimit('search')
 @Controller({ path: 'search', version: '1' })
 export class SearchController {
   constructor(private searchService: SearchService) {}

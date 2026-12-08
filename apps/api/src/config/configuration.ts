@@ -26,6 +26,8 @@ export default () => ({
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   },
   uploadDir: process.env.UPLOAD_DIR || './uploads',
+  /** Firma de demostración protegida (sin cambios de cuenta, ajustes, usuarios ni borrados). Vacío = sin protección. */
+  demoTenantSlug: (process.env.DEMO_TENANT_SLUG || '').trim(),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   /** URL pública de la web: base de los enlaces que se envían por email. */
   appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, ''),
@@ -43,6 +45,10 @@ export default () => ({
   signup: {
     /** Alta pública de nuevas firmas en /registro. SIGNUP_ENABLED=false la cierra (p. ej. durante el piloto). */
     enabled: process.env.SIGNUP_ENABLED !== 'false',
+  },
+  rateLimit: {
+    /** Límite de peticiones en toda la API (common/rate-limit). RATE_LIMIT_ENABLED=false lo apaga (p. ej. pruebas de carga). */
+    enabled: process.env.RATE_LIMIT_ENABLED !== 'false',
   },
   nodeEnv: process.env.NODE_ENV || '',
   devMode: isDevMode(),

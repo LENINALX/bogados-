@@ -8,6 +8,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, JwtPayloadUser } from '../common/decorators/current-user.decorator';
 import { attachmentDisposition } from '../common/utils/content-disposition';
+import { RateLimit } from '../common/rate-limit/request-rate-limit';
 
 function download(file: ExportedFile) {
   return new StreamableFile(file.buffer, {
@@ -20,6 +21,7 @@ function download(file: ExportedFile) {
 @ApiTags('exports')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
+@RateLimit('export')
 @Controller({ path: 'exports', version: '1' })
 export class ExportsController {
   constructor(private exports: ExportsService) {}

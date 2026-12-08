@@ -22,6 +22,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, JwtPayloadUser } from '../common/decorators/current-user.decorator';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { logoUploadOptions } from './branding';
+import { RateLimit } from '../common/rate-limit/request-rate-limit';
 
 @ApiTags('tenants')
 @ApiBearerAuth()
@@ -61,6 +62,7 @@ export class TenantsController {
 
   @Post(':id/logo')
   @Roles(Role.ADMIN)
+  @RateLimit('upload')
   @UseInterceptors(FileInterceptor('file', logoUploadOptions))
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })

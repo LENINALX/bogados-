@@ -111,22 +111,35 @@ export function AvailabilityEditor({
                 Sin franjas: tus clientes aún no pueden pedirte cita.
               </p>
             )}
-            <ul className="space-y-2">
+            <ul className="space-y-3">
               {sorted!.map(({ b, i }) => {
                 const error = checked ? blockErrors[i] : null;
                 return (
                   <li key={i}>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    {/* Día y quitar arriba, horas debajo a todo el ancho: en la columna lateral, todo en una
+                        línea dejaba las horas cortadas («09:00 A») con el formato de 12 horas */}
+                    <div className="flex items-center gap-1.5">
                       <select
                         aria-label="Día"
                         value={b.weekday}
                         onChange={(e) => update(i, { weekday: Number(e.target.value) })}
-                        className="input w-[7.5rem] py-1.5"
+                        className="input min-w-0 flex-1 py-1.5"
                       >
                         {WEEK_ORDER.map((d) => (
                           <option key={d} value={d}>{WEEKDAY_LABELS[d]}</option>
                         ))}
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => setBlocks((list) => list!.filter((_, j) => j !== i))}
+                        className="btn-ghost btn-sm h-8 w-8 shrink-0 p-0 text-slate-400 hover:text-red-700"
+                        aria-label={`Quitar franja del ${WEEKDAY_LABELS[b.weekday]}`}
+                        title="Quitar franja"
+                      >
+                        <X className="h-4 w-4" aria-hidden />
+                      </button>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-1.5">
                       <input
                         id={`${rowId(i)}-start`}
                         type="time"
@@ -136,9 +149,9 @@ export function AvailabilityEditor({
                         required
                         onChange={(e) => update(i, { start: e.target.value })}
                         {...fieldA11y(rowId(i), error)}
-                        className={`input w-[6.5rem] py-1.5 tabular-nums ${error ? INVALID_INPUT : ""}`}
+                        className={`input min-w-0 flex-1 px-2 py-1.5 tabular-nums ${error ? INVALID_INPUT : ""}`}
                       />
-                      <span className="text-slate-400" aria-hidden>
+                      <span className="shrink-0 text-slate-400" aria-hidden>
                         a
                       </span>
                       <input
@@ -149,17 +162,8 @@ export function AvailabilityEditor({
                         required
                         onChange={(e) => update(i, { end: e.target.value })}
                         {...fieldA11y(rowId(i), error)}
-                        className={`input w-[6.5rem] py-1.5 tabular-nums ${error ? INVALID_INPUT : ""}`}
+                        className={`input min-w-0 flex-1 px-2 py-1.5 tabular-nums ${error ? INVALID_INPUT : ""}`}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setBlocks((list) => list!.filter((_, j) => j !== i))}
-                        className="btn-ghost btn-sm h-8 w-8 p-0 text-slate-400 hover:text-red-700"
-                        aria-label={`Quitar franja del ${WEEKDAY_LABELS[b.weekday]}`}
-                        title="Quitar franja"
-                      >
-                        <X className="h-4 w-4" aria-hidden />
-                      </button>
                     </div>
                     <FieldError id={rowId(i)} error={error} className="mt-1" />
                   </li>

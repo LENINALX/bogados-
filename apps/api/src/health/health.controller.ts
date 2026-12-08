@@ -1,8 +1,11 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
+import { SkipRateLimit } from '../common/rate-limit/request-rate-limit';
 
 @ApiTags('health')
+// Las sondas del orquestador consultan a menudo y no deben quedarse sin cupo
+@SkipRateLimit()
 @Controller({ path: 'health', version: '1' })
 export class HealthController {
   constructor(private prisma: PrismaService) {}
