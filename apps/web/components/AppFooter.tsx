@@ -104,11 +104,12 @@ export function AppFooter() {
       <div className="relative border-t border-white/[0.07] bg-[#171511]">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span>© {new Date().getFullYear()} Bogados · Todos los derechos reservados</span>
-          <span className="flex items-center gap-5">
+          <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/privacidad" className="transition-colors hover:text-accent-light">
               Política de privacidad
             </Link>
             <span>Hecho en Ecuador</span>
+            <span>Ing. Carlos Eduardo Anchundia Betancourt Mg. Sc.</span>
           </span>
         </div>
       </div>
