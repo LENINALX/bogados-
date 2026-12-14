@@ -126,9 +126,18 @@ npm run dev:api
 
 # 7) Arrancar web (terminal 2)
 npm run dev
+
+# 8) App móvil (otra terminal, desde la carpeta movile)
+cd ../movile
+npm install
+# En Android Emulator usa 10.0.2.2; en iOS Simulator usa localhost.
+# Para un teléfono físico configura EXPO_PUBLIC_API_URL con la IP LAN del PC,
+# por ejemplo http://192.168.1.25:3001/api/v1 (misma Wi-Fi).
+npm start
 ```
 
 Abre [http://localhost:3000](http://localhost:3000) y la documentación en [http://localhost:3001/api/docs](http://localhost:3001/api/docs).
+La API escucha en todas las interfaces para que el teléfono pueda conectarse; la base de datos solo se accede a través de la API.
 
 ### Usuarios demo
 

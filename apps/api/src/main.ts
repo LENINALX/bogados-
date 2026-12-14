@@ -28,8 +28,21 @@ async function bootstrap() {
     }),
   );
 
+  const configuredOrigins = config
+    .get<string>('CORS_ORIGIN', 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: config.get<string>('CORS_ORIGIN', 'http://localhost:3000'),
+    // Expo Go usa un origen dinámico (exp://...) en web; nativo no requiere CORS.
+    // En desarrollo aceptamos Expo y la app web. En producción solo los orígenes configurados.
+    origin: (origin, callback) => {
+      const expoDevelopmentOrigin =
+        process.env.NODE_ENV !== 'production' &&
+        !!origin &&
+        /^(https?|exp):\/\//.test(origin);
+      callback(null, !origin || configuredOrigins.includes(origin) || expoDevelopmentOrigin);
+    },
     credentials: true,
   });
 
@@ -65,7 +78,7 @@ async function bootstrap() {
   }
 
   const port = config.get<number>('PORT', 3001);
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
   console.log(`Bogados API escuchando en http://localhost:${port}`);
   if (config.get<boolean>('swagger', true))
     console.log(`Swagger: http://localhost:${port}/api/docs`);
